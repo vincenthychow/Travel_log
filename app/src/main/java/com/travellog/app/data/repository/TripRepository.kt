@@ -1,8 +1,6 @@
 package com.travellog.app.data.repository
 
 import com.travellog.app.data.local.CountryDao
-import com.travellog.app.data.local.DiaryLinkDao
-import com.travellog.app.data.local.DiaryStorageType
 import com.travellog.app.data.local.TripDao
 import com.travellog.app.data.local.TripEntity
 import com.travellog.app.data.local.TripWithCountries
@@ -11,7 +9,6 @@ import kotlinx.coroutines.flow.Flow
 class TripRepository(
     private val tripDao: TripDao,
     private val countryDao: CountryDao,
-    private val diaryLinkDao: DiaryLinkDao,
     private val calendarSyncManager: CalendarSyncManager
 ) {
     fun observeAllTrips(): Flow<List<TripWithCountries>> = tripDao.observeAllTripsWithCountries()
@@ -27,16 +24,13 @@ class TripRepository(
         endDate: String,
         countryCodes: List<String>,
         syncToCalendar: Boolean,
-        calendarId: Long?,
-        diaryStorageType: String,
-        diaryFolderRef: String?,
-        diaryFolderDisplayName: String?
+        calendarId: Long?
     ): Long {
         val existing = existingId?.let { tripDao.getTripById(it) }
         val allCountries = countryDao.getAllCountries().associateBy { it.code }
         val selectedCountryNames = countryCodes.mapNotNull { allCountries[it]?.name }
 
-        var eventId = existing?.calendarEventId
+        val eventId = existing?.calendarEventId
         val effectiveCalendarId = if (syncToCalendar) calendarId else null
 
         val baseTrip = TripEntity(
@@ -46,9 +40,6 @@ class TripRepository(
             endDate = endDate,
             calendarId = effectiveCalendarId,
             calendarEventId = eventId,
-            diaryStorageType = diaryStorageType,
-            diaryFolderRef = diaryFolderRef,
-            diaryFolderDisplayName = diaryFolderDisplayName,
             lastUsedCurrencyCode = existing?.lastUsedCurrencyCode,
             createdAtEpochMs = existing?.createdAtEpochMs ?: System.currentTimeMillis()
         )
@@ -60,10 +51,6 @@ class TripRepository(
             existing.id
         }
         tripDao.replaceTripCountries(tripId, countryCodes.take(10))
-
-        if (existing != null && existing.diaryStorageType != diaryStorageType && diaryStorageType != DiaryStorageType.NONE) {
-            diaryLinkDao.deleteLinksForOtherStorage(tripId, diaryStorageType)
-        }
 
         if (syncToCalendar && effectiveCalendarId != null) {
             val newEventId = calendarSyncManager.syncTripToCalendar(
@@ -80,25 +67,6 @@ class TripRepository(
         }
 
         return tripId
-    }
-
-    suspend fun updateDiaryFolder(
-        tripId: Long,
-        storageType: String,
-        folderRef: String?,
-        displayName: String?
-    ) {
-        val trip = tripDao.getTripById(tripId) ?: return
-        tripDao.updateTrip(
-            trip.copy(
-                diaryStorageType = storageType,
-                diaryFolderRef = folderRef,
-                diaryFolderDisplayName = displayName
-            )
-        )
-        if (storageType != DiaryStorageType.NONE) {
-            diaryLinkDao.deleteLinksForOtherStorage(tripId, storageType)
-        }
     }
 
     suspend fun deleteTrip(tripId: Long) {

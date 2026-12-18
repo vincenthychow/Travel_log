@@ -106,10 +106,6 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-ui:1.5.1")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
-    implementation("androidx.documentfile:documentfile:1.0.1")
-
-    // Custom Tabs for OneDrive OAuth PKCE
-    implementation("androidx.browser:browser:1.8.0")
 
     // OpenStreetMap (OSMDroid)
     implementation("org.osmdroid:osmdroid-android:6.1.20")

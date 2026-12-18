@@ -23,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Refresh
@@ -36,9 +35,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
@@ -56,12 +53,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.travellog.app.data.local.AppSettings
 import com.travellog.app.data.local.CountryEntity
 import com.travellog.app.data.local.ThemeMode
-import com.travellog.app.data.remote.OneDriveGraphClient
 import com.travellog.app.data.repository.CalendarSyncManager
 import com.travellog.app.data.repository.CurrencyRepository
 import com.travellog.app.data.repository.DeviceCalendar
@@ -80,15 +75,11 @@ fun SettingsScreen(
     ratesCount: Int,
     currencyRepository: CurrencyRepository,
     calendarSyncManager: CalendarSyncManager,
-    oneDriveClient: OneDriveGraphClient,
     onSetHomeCurrency: (String) -> Unit,
     onSetDefaultCalendar: (Long?, String?) -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
-    onSaveOneDriveClientId: (String) -> Unit,
-    onSignOutOneDrive: () -> Unit,
     onBack: () -> Unit
 ) {
-    val context = LocalContext.current
     val p = LocalTravelPalette.current
     val scope = rememberCoroutineScope()
 
@@ -97,9 +88,6 @@ fun SettingsScreen(
     var showHomeCurrencyDialog by remember { mutableStateOf(false) }
     var showCalendarDialog by remember { mutableStateOf(false) }
     var calendars by remember { mutableStateOf<List<DeviceCalendar>>(emptyList()) }
-    var clientIdInput by remember(settings.oneDriveClientId) { mutableStateOf(settings.oneDriveClientId) }
-    var showOneDriveHelp by remember { mutableStateOf(false) }
-    var oneDriveError by remember { mutableStateOf<String?>(null) }
 
     val calendarPermLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -264,88 +252,6 @@ fun SettingsScreen(
                 }
             }
 
-            // OneDrive Account Connection
-            BoardingPassCard {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Cloud, contentDescription = null, tint = p.olive)
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text("Microsoft OneDrive Diaries", style = MaterialTheme.typography.titleMedium, color = p.inkPrimary)
-                        }
-                        TextButton(onClick = { showOneDriveHelp = true }) {
-                            Text("Setup Guide", color = p.terracotta)
-                        }
-                    }
-
-                    if (settings.isOneDriveSignedIn) {
-                        Text(
-                            text = "Signed in as ${settings.oneDriveAccountEmail.ifBlank { "OneDrive Account" }}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = p.olive
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedButton(
-                            onClick = onSignOutOneDrive,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(50)
-                        ) {
-                            Text("Sign Out of OneDrive", color = p.error)
-                        }
-                    } else {
-                        Text(
-                            text = "Enter your free Microsoft App Client ID to pick OneDrive folders and edit diaries directly.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = p.inkMuted
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = clientIdInput,
-                            onValueChange = {
-                                clientIdInput = it
-                                oneDriveError = null
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Microsoft Client ID (UUID)") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = p.terracotta,
-                                unfocusedBorderColor = p.hairline
-                            )
-                        )
-                        if (oneDriveError != null) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(oneDriveError!!, style = MaterialTheme.typography.bodySmall, color = p.error)
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Button(
-                            onClick = {
-                                if (clientIdInput.isBlank()) {
-                                    oneDriveError = "Paste your Microsoft Entra ID Client ID first (tap Setup Guide)."
-                                } else {
-                                    onSaveOneDriveClientId(clientIdInput.trim())
-                                    runCatching {
-                                        oneDriveClient.launchSignIn(context, clientIdInput.trim())
-                                    }.onFailure {
-                                        oneDriveError = it.message
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = p.olive),
-                            shape = RoundedCornerShape(50)
-                        ) {
-                            Text("Sign In to OneDrive", color = Color.White)
-                        }
-                    }
-                }
-            }
-
             // Theme Appearance
             BoardingPassCard {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -458,26 +364,6 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showCalendarDialog = false }) { Text("Close") }
-            }
-        )
-    }
-
-    if (showOneDriveHelp) {
-        AlertDialog(
-            onDismissRequest = { showOneDriveHelp = false },
-            title = { Text("3-Minute OneDrive Setup") },
-            text = {
-                Text(
-                    "1. Sign in at portal.azure.com -> App registrations -> New registration.\n" +
-                        "2. Supported account types: 'Personal Microsoft accounts only' (or Any).\n" +
-                        "3. Redirect URI: Select 'Public client/native (mobile & desktop)' and enter:\n" +
-                        "   travellog://auth/onedrive\n" +
-                        "4. Copy the Application (client) ID and paste it here, then tap Sign In to OneDrive.\n\n" +
-                        "Tip: Local Phone Folder works immediately with zero setup!"
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showOneDriveHelp = false }) { Text("Got It") }
             }
         )
     }

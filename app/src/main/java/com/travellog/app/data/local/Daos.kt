@@ -109,36 +109,6 @@ interface ExchangeRateDao {
 }
 
 @Dao
-interface DiaryLinkDao {
-    @Query("SELECT * FROM diary_links WHERE tripId = :tripId")
-    fun observeLinksForTrip(tripId: Long): Flow<List<DiaryLinkEntity>>
-
-    @Query("SELECT * FROM diary_links WHERE tripId = :tripId AND localDate = :localDate")
-    fun observeLinksForDay(tripId: Long, localDate: String): Flow<List<DiaryLinkEntity>>
-
-    @Query("SELECT * FROM diary_links WHERE tripId = :tripId AND localDate = :localDate")
-    suspend fun getLinksForDay(tripId: Long, localDate: String): List<DiaryLinkEntity>
-
-    @Query("SELECT * FROM diary_links WHERE id = :id")
-    suspend fun getLinkById(id: Long): DiaryLinkEntity?
-
-    @Query("SELECT * FROM diary_links WHERE syncStatus = 'PENDING_UPLOAD'")
-    suspend fun getPendingUploads(): List<DiaryLinkEntity>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsertLink(link: DiaryLinkEntity): Long
-
-    @Update
-    suspend fun updateLink(link: DiaryLinkEntity)
-
-    @Query("DELETE FROM diary_links WHERE tripId = :tripId AND storageType != :storageType")
-    suspend fun deleteLinksForOtherStorage(tripId: Long, storageType: String)
-
-    @Query("DELETE FROM diary_links WHERE id = :id")
-    suspend fun deleteLinkById(id: Long)
-}
-
-@Dao
 interface MediaLocationCacheDao {
     @Query("SELECT * FROM media_location_cache WHERE mediaStoreId IN (:ids)")
     suspend fun getByIds(ids: List<Long>): List<MediaLocationCacheEntity>

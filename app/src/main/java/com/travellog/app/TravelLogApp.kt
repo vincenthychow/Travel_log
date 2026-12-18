@@ -8,10 +8,8 @@ import coil.decode.VideoFrameDecoder
 import com.travellog.app.data.local.TravelLogDatabase
 import com.travellog.app.data.local.UserPreferences
 import com.travellog.app.data.remote.CurrencyRemoteDataSource
-import com.travellog.app.data.remote.OneDriveGraphClient
 import com.travellog.app.data.repository.CalendarSyncManager
 import com.travellog.app.data.repository.CurrencyRepository
-import com.travellog.app.data.repository.DiaryRepository
 import com.travellog.app.data.repository.ExpenseRepository
 import com.travellog.app.data.repository.MediaRepository
 import com.travellog.app.data.repository.TripRepository
@@ -28,7 +26,6 @@ class AppContainer(context: Context) {
     val preferences: UserPreferences = UserPreferences(appContext)
 
     private val currencyRemote = CurrencyRemoteDataSource()
-    val oneDriveClient = OneDriveGraphClient(appContext, preferences)
     val calendarSyncManager = CalendarSyncManager(appContext)
 
     val currencyRepository = CurrencyRepository(
@@ -42,7 +39,6 @@ class AppContainer(context: Context) {
     val tripRepository = TripRepository(
         tripDao = database.tripDao(),
         countryDao = database.countryDao(),
-        diaryLinkDao = database.diaryLinkDao(),
         calendarSyncManager = calendarSyncManager
     )
 
@@ -56,12 +52,6 @@ class AppContainer(context: Context) {
     val mediaRepository = MediaRepository(
         context = appContext,
         cacheDao = database.mediaLocationCacheDao()
-    )
-
-    val diaryRepository = DiaryRepository(
-        context = appContext,
-        diaryLinkDao = database.diaryLinkDao(),
-        oneDriveClient = oneDriveClient
     )
 }
 

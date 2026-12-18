@@ -1,6 +1,5 @@
 package com.travellog.app
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -12,7 +11,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -38,16 +35,12 @@ import com.travellog.app.ui.settings.SettingsScreen
 import com.travellog.app.ui.theme.TravelLogTheme
 import com.travellog.app.ui.trip.CreateEditTripScreen
 import com.travellog.app.ui.trip.TripDetailScreen
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    private val authMessageFlow = MutableSharedFlow<String>(extraBufferCapacity = 4)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handleOAuthIntent(intent)
 
         val container = (application as TravelLogApp).container
         setContent {
@@ -57,31 +50,8 @@ class MainActivity : ComponentActivity() {
             TravelLogTheme(themeMode = settings.themeMode) {
                 TravelLogRoot(
                     container = container,
-                    settings = settings,
-                    authMessages = authMessageFlow
+                    settings = settings
                 )
-            }
-        }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        handleOAuthIntent(intent)
-    }
-
-    private fun handleOAuthIntent(intent: Intent?) {
-        val data = intent?.data ?: return
-        if (data.scheme == "travellog" && data.host == "auth" && data.path == "/onedrive") {
-            val container = (application as TravelLogApp).container
-            lifecycleScope.launch {
-                container.oneDriveClient.handleAuthRedirect(data)
-                    .onSuccess { email ->
-                        authMessageFlow.tryEmit("OneDrive connected: $email")
-                    }
-                    .onFailure { err ->
-                        authMessageFlow.tryEmit(err.message ?: "OneDrive sign-in failed")
-                    }
             }
         }
     }
@@ -96,8 +66,7 @@ private data class ExpenseSheetRequest(
 @Composable
 private fun TravelLogRoot(
     container: AppContainer,
-    settings: AppSettings,
-    authMessages: MutableSharedFlow<String>
+    settings: AppSettings
 ) {
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
@@ -113,12 +82,6 @@ private fun TravelLogRoot(
         .collectAsStateWithLifecycle(initialValue = emptyMap())
 
     var expenseSheetReq by remember { mutableStateOf<ExpenseSheetRequest?>(null) }
-
-    LaunchedEffect(Unit) {
-        authMessages.collect { msg ->
-            snackbarHostState.showSnackbar(msg)
-        }
-    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
@@ -160,9 +123,7 @@ private fun TravelLogRoot(
                         allCountries = allCountries,
                         settings = settings,
                         calendarSyncManager = container.calendarSyncManager,
-                        oneDriveClient = container.oneDriveClient,
-                        onOpenSettingsForOneDrive = { navController.navigate("settings") },
-                        onSave = { existingId, name, startDate, endDate, codes, syncCal, calId, storageType, folderRef, folderName ->
+                        onSave = { existingId, name, startDate, endDate, codes, syncCal, calId ->
                             scope.launch {
                                 val savedId = container.tripRepository.saveTrip(
                                     existingId = existingId,
@@ -171,10 +132,7 @@ private fun TravelLogRoot(
                                     endDate = endDate,
                                     countryCodes = codes,
                                     syncToCalendar = syncCal,
-                                    calendarId = calId,
-                                    diaryStorageType = storageType,
-                                    diaryFolderRef = folderRef,
-                                    diaryFolderDisplayName = folderName
+                                    calendarId = calId
                                 )
                                 navController.popBackStack()
                                 if (existingId == null) {
@@ -196,13 +154,10 @@ private fun TravelLogRoot(
                         val tripExpenses = remember(allExpenses, tripId) {
                             allExpenses.filter { it.tripId == tripId }
                         }
-                        val diaryLinks by container.diaryRepository.observeLinksForTrip(tripId)
-                            .collectAsStateWithLifecycle(initialValue = emptyList())
 
                         TripDetailScreen(
                             tripWithCountries = tripWithCountries,
                             expenses = tripExpenses,
-                            diaryLinks = diaryLinks,
                             homeCurrencyCode = settings.homeCurrencyCode,
                             usdRates = usdRates,
                             mediaRepository = container.mediaRepository,
@@ -245,10 +200,7 @@ private fun TravelLogRoot(
                             dayExpenses = dayExpenses,
                             homeCurrencyCode = settings.homeCurrencyCode,
                             usdRates = usdRates,
-                            settings = settings,
                             mediaRepository = container.mediaRepository,
-                            diaryRepository = container.diaryRepository,
-                            oneDriveClient = container.oneDriveClient,
                             onBack = { navController.popBackStack() },
                             onNavigateToDay = { nextDate ->
                                 navController.navigate("day_journal/$tripId/$nextDate") {
@@ -267,13 +219,7 @@ private fun TravelLogRoot(
                                     initialLocalDate = localDate,
                                     existingExpense = exp
                                 )
-                            },
-                            onUpdateDiaryFolder = { type, ref, name ->
-                                scope.launch {
-                                    container.tripRepository.updateDiaryFolder(tripId, type, ref, name)
-                                }
-                            },
-                            onOpenSettingsForOneDrive = { navController.navigate("settings") }
+                            }
                         )
                     }
                 }
@@ -285,7 +231,6 @@ private fun TravelLogRoot(
                         ratesCount = usdRates.size,
                         currencyRepository = container.currencyRepository,
                         calendarSyncManager = container.calendarSyncManager,
-                        oneDriveClient = container.oneDriveClient,
                         onSetHomeCurrency = { code ->
                             scope.launch { container.preferences.setHomeCurrency(code) }
                         },
@@ -294,12 +239,6 @@ private fun TravelLogRoot(
                         },
                         onSetThemeMode = { mode ->
                             scope.launch { container.preferences.setThemeMode(mode) }
-                        },
-                        onSaveOneDriveClientId = { cid ->
-                            scope.launch { container.preferences.setOneDriveClientId(cid) }
-                        },
-                        onSignOutOneDrive = {
-                            scope.launch { container.preferences.clearOneDriveAuth() }
                         },
                         onBack = { navController.popBackStack() }
                     )

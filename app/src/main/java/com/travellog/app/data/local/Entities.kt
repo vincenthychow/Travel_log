@@ -8,23 +8,6 @@ import androidx.room.Junction
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 
-object DiaryStorageType {
-    const val NONE = "NONE"
-    const val LOCAL_SAF = "LOCAL_SAF"
-    const val ONEDRIVE = "ONEDRIVE"
-}
-
-object DiaryLinkState {
-    const val LINKED = "LINKED"
-    const val UNLINKED = "UNLINKED"
-}
-
-object DiarySyncStatus {
-    const val SYNCED = "SYNCED"
-    const val PENDING_UPLOAD = "PENDING_UPLOAD"
-    const val CONFLICT = "CONFLICT"
-}
-
 enum class ExpenseCategory(val label: String) {
     FOOD("Food"),
     TRANSIT("Transit"),
@@ -48,9 +31,6 @@ data class TripEntity(
     val endDate: String,   // ISO YYYY-MM-DD
     val calendarId: Long? = null,
     val calendarEventId: Long? = null,
-    val diaryStorageType: String = DiaryStorageType.NONE,
-    val diaryFolderRef: String? = null,
-    val diaryFolderDisplayName: String? = null,
     val lastUsedCurrencyCode: String? = null,
     val createdAtEpochMs: Long = System.currentTimeMillis()
 )
@@ -119,34 +99,6 @@ data class ExchangeRateEntity(
     val rateFromUsd: Double,              // 1 USD = X currency
     val source: String,
     val updatedAtEpochMs: Long
-)
-
-@Entity(
-    tableName = "diary_links",
-    foreignKeys = [
-        ForeignKey(
-            entity = TripEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["tripId"],
-            onDelete = ForeignKey.CASCADE
-        )
-    ],
-    indices = [Index("tripId"), Index("localDate")]
-)
-data class DiaryLinkEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val tripId: Long,
-    val localDate: String,          // YYYY-MM-DD
-    val storageType: String,        // LOCAL_SAF | ONEDRIVE
-    val fileRef: String,            // OneDrive immutable driveItem.id OR SAF documentUri
-    val fileName: String,
-    val fileInode: String? = null,  // "st_dev:st_ino" for local rename recovery
-    val contentFingerprint: String? = null, // SHA-256 of first 4KB + size
-    val linkState: String = DiaryLinkState.LINKED, // LINKED | UNLINKED
-    val isExplicitlyLinked: Boolean = false,
-    val cachedContent: String? = null,
-    val syncStatus: String = DiarySyncStatus.SYNCED,
-    val lastModifiedEpochMs: Long = System.currentTimeMillis()
 )
 
 @Entity(

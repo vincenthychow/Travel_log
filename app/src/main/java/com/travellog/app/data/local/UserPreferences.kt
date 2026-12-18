@@ -19,16 +19,8 @@ data class AppSettings(
     val defaultCalendarName: String? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val lastCurrencySyncMs: Long = 0L,
-    val currencySourceLabel: String = "Built-in Seed",
-    val oneDriveClientId: String = "",
-    val oneDriveAccessToken: String = "",
-    val oneDriveRefreshToken: String = "",
-    val oneDriveTokenExpiryMs: Long = 0L,
-    val oneDriveAccountEmail: String = ""
-) {
-    val isOneDriveSignedIn: Boolean
-        get() = oneDriveAccessToken.isNotBlank() || oneDriveRefreshToken.isNotBlank()
-}
+    val currencySourceLabel: String = "Built-in Seed"
+)
 
 class UserPreferences(private val context: Context) {
     private object Keys {
@@ -38,11 +30,6 @@ class UserPreferences(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val LAST_CURRENCY_SYNC_MS = longPreferencesKey("last_currency_sync_ms")
         val CURRENCY_SOURCE_LABEL = stringPreferencesKey("currency_source_label")
-        val ONEDRIVE_CLIENT_ID = stringPreferencesKey("onedrive_client_id")
-        val ONEDRIVE_ACCESS_TOKEN = stringPreferencesKey("onedrive_access_token")
-        val ONEDRIVE_REFRESH_TOKEN = stringPreferencesKey("onedrive_refresh_token")
-        val ONEDRIVE_TOKEN_EXPIRY_MS = longPreferencesKey("onedrive_token_expiry_ms")
-        val ONEDRIVE_ACCOUNT_EMAIL = stringPreferencesKey("onedrive_account_email")
     }
 
     val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
@@ -54,12 +41,7 @@ class UserPreferences(private val context: Context) {
             defaultCalendarName = prefs[Keys.DEFAULT_CALENDAR_NAME],
             themeMode = theme,
             lastCurrencySyncMs = prefs[Keys.LAST_CURRENCY_SYNC_MS] ?: 0L,
-            currencySourceLabel = prefs[Keys.CURRENCY_SOURCE_LABEL] ?: "Built-in Seed",
-            oneDriveClientId = prefs[Keys.ONEDRIVE_CLIENT_ID] ?: "",
-            oneDriveAccessToken = prefs[Keys.ONEDRIVE_ACCESS_TOKEN] ?: "",
-            oneDriveRefreshToken = prefs[Keys.ONEDRIVE_REFRESH_TOKEN] ?: "",
-            oneDriveTokenExpiryMs = prefs[Keys.ONEDRIVE_TOKEN_EXPIRY_MS] ?: 0L,
-            oneDriveAccountEmail = prefs[Keys.ONEDRIVE_ACCOUNT_EMAIL] ?: ""
+            currencySourceLabel = prefs[Keys.CURRENCY_SOURCE_LABEL] ?: "Built-in Seed"
         )
     }
 
@@ -89,37 +71,6 @@ class UserPreferences(private val context: Context) {
         context.dataStore.edit { prefs ->
             prefs[Keys.LAST_CURRENCY_SYNC_MS] = timestampMs
             prefs[Keys.CURRENCY_SOURCE_LABEL] = sourceLabel
-        }
-    }
-
-    suspend fun setOneDriveClientId(clientId: String) {
-        context.dataStore.edit { it[Keys.ONEDRIVE_CLIENT_ID] = clientId.trim() }
-    }
-
-    suspend fun saveOneDriveTokens(
-        accessToken: String,
-        refreshToken: String,
-        expiryMs: Long,
-        email: String? = null
-    ) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.ONEDRIVE_ACCESS_TOKEN] = accessToken
-            if (refreshToken.isNotBlank()) {
-                prefs[Keys.ONEDRIVE_REFRESH_TOKEN] = refreshToken
-            }
-            prefs[Keys.ONEDRIVE_TOKEN_EXPIRY_MS] = expiryMs
-            if (!email.isNullOrBlank()) {
-                prefs[Keys.ONEDRIVE_ACCOUNT_EMAIL] = email
-            }
-        }
-    }
-
-    suspend fun clearOneDriveAuth() {
-        context.dataStore.edit { prefs ->
-            prefs.remove(Keys.ONEDRIVE_ACCESS_TOKEN)
-            prefs.remove(Keys.ONEDRIVE_REFRESH_TOKEN)
-            prefs.remove(Keys.ONEDRIVE_TOKEN_EXPIRY_MS)
-            prefs.remove(Keys.ONEDRIVE_ACCOUNT_EMAIL)
         }
     }
 }

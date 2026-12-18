@@ -12,10 +12,9 @@ import androidx.room.RoomDatabase
         ExpenseEntity::class,
         CountryEntity::class,
         ExchangeRateEntity::class,
-        DiaryLinkEntity::class,
         MediaLocationCacheEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class TravelLogDatabase : RoomDatabase() {
@@ -23,7 +22,6 @@ abstract class TravelLogDatabase : RoomDatabase() {
     abstract fun expenseDao(): ExpenseDao
     abstract fun countryDao(): CountryDao
     abstract fun exchangeRateDao(): ExchangeRateDao
-    abstract fun diaryLinkDao(): DiaryLinkDao
     abstract fun mediaLocationCacheDao(): MediaLocationCacheDao
 
     companion object {
@@ -36,7 +34,10 @@ abstract class TravelLogDatabase : RoomDatabase() {
                     context.applicationContext,
                     TravelLogDatabase::class.java,
                     "travel_log.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
+                    .also { INSTANCE = it }
             }
     }
 }

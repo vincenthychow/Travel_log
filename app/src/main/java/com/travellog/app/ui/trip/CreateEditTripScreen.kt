@@ -1,13 +1,9 @@
 package com.travellog.app.ui.trip
 
 import android.Manifest
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,9 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePickerDialog
@@ -41,7 +35,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -63,21 +56,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.documentfile.provider.DocumentFile
 import com.travellog.app.data.local.AppSettings
 import com.travellog.app.data.local.CountryEntity
-import com.travellog.app.data.local.DiaryStorageType
 import com.travellog.app.data.local.TripWithCountries
-import com.travellog.app.data.remote.OneDriveGraphClient
 import com.travellog.app.data.repository.CalendarSyncManager
 import com.travellog.app.data.repository.DeviceCalendar
 import com.travellog.app.domain.TimezoneClock
 import com.travellog.app.ui.components.BoardingPassCard
 import com.travellog.app.ui.components.CountryPickerSheet
 import com.travellog.app.ui.components.CountryStampChip
-import com.travellog.app.ui.components.OneDriveFolderDialog
 import com.travellog.app.ui.theme.LocalTravelPalette
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -91,8 +79,6 @@ fun CreateEditTripScreen(
     allCountries: List<CountryEntity>,
     settings: AppSettings,
     calendarSyncManager: CalendarSyncManager,
-    oneDriveClient: OneDriveGraphClient,
-    onOpenSettingsForOneDrive: () -> Unit,
     onSave: (
         existingId: Long?,
         name: String,
@@ -100,14 +86,10 @@ fun CreateEditTripScreen(
         endDate: String,
         countryCodes: List<String>,
         syncToCalendar: Boolean,
-        calendarId: Long?,
-        diaryStorageType: String,
-        diaryFolderRef: String?,
-        diaryFolderDisplayName: String?
+        calendarId: Long?
     ) -> Unit,
     onBack: () -> Unit
 ) {
-    val context = LocalContext.current
     val p = LocalTravelPalette.current
     val scope = rememberCoroutineScope()
 
@@ -134,15 +116,8 @@ fun CreateEditTripScreen(
     }
     var calendarMenuOpen by remember { mutableStateOf(false) }
 
-    var diaryStorageType by remember(existingTrip) {
-        mutableStateOf(existingTrip?.trip?.diaryStorageType ?: DiaryStorageType.NONE)
-    }
-    var diaryFolderRef by remember(existingTrip) { mutableStateOf(existingTrip?.trip?.diaryFolderRef) }
-    var diaryFolderName by remember(existingTrip) { mutableStateOf(existingTrip?.trip?.diaryFolderDisplayName) }
-
     var showCountryPicker by remember { mutableStateOf(false) }
     var showDateRangePicker by remember { mutableStateOf(false) }
-    var showOneDrivePicker by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
 
     val calendarPermissionLauncher = rememberLauncherForActivityResult(
@@ -159,23 +134,6 @@ fun CreateEditTripScreen(
             }
         } else {
             syncToCalendar = false
-        }
-    }
-
-    val safFolderLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocumentTree()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
-            }
-            val display = DocumentFile.fromTreeUri(context, uri)?.name ?: "Local Folder"
-            diaryStorageType = DiaryStorageType.LOCAL_SAF
-            diaryFolderRef = uri.toString()
-            diaryFolderName = display
         }
     }
 
@@ -416,66 +374,6 @@ fun CreateEditTripScreen(
                 }
             }
 
-            // Diary Folder Selection (Optional)
-            BoardingPassCard {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "TRIP DIARY FOLDER (OPTIONAL)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = p.inkMuted
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = if (diaryStorageType == DiaryStorageType.NONE || diaryFolderName.isNullOrBlank()) {
-                            "Choose a OneDrive or local phone folder where this trip's daily diaries live."
-                        } else {
-                            val kind = if (diaryStorageType == DiaryStorageType.ONEDRIVE) "OneDrive" else "Local Folder"
-                            "$kind: $diaryFolderName"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (diaryStorageType == DiaryStorageType.NONE) p.inkMuted else p.olive
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = { safFolderLauncher.launch(null) },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(
-                                1.dp,
-                                if (diaryStorageType == DiaryStorageType.LOCAL_SAF) p.olive else p.hairline
-                            )
-                        ) {
-                            Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Local Folder")
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                if (settings.isOneDriveSignedIn) {
-                                    showOneDrivePicker = true
-                                } else {
-                                    onOpenSettingsForOneDrive()
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(
-                                1.dp,
-                                if (diaryStorageType == DiaryStorageType.ONEDRIVE) p.olive else p.hairline
-                            )
-                        ) {
-                            Icon(Icons.Outlined.Cloud, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(if (settings.isOneDriveSignedIn) "OneDrive" else "Connect OneDrive")
-                        }
-                    }
-                }
-            }
-
             if (validationError != null) {
                 Text(
                     text = validationError!!,
@@ -501,10 +399,7 @@ fun CreateEditTripScreen(
                         endDate,
                         selectedCodes,
                         syncToCalendar,
-                        selectedCalendarId,
-                        diaryStorageType,
-                        diaryFolderRef,
-                        diaryFolderName
+                        selectedCalendarId
                     )
                 },
                 modifier = Modifier
@@ -573,18 +468,5 @@ fun CreateEditTripScreen(
                 modifier = Modifier.height(480.dp)
             )
         }
-    }
-
-    if (showOneDrivePicker) {
-        OneDriveFolderDialog(
-            client = oneDriveClient,
-            onSelectFolder = { folderId, displayPath ->
-                diaryStorageType = DiaryStorageType.ONEDRIVE
-                diaryFolderRef = folderId
-                diaryFolderName = displayPath
-                showOneDrivePicker = false
-            },
-            onDismiss = { showOneDrivePicker = false }
-        )
     }
 }

@@ -28,7 +28,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -61,8 +60,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.travellog.app.data.local.DiaryLinkEntity
-import com.travellog.app.data.local.DiaryLinkState
 import com.travellog.app.data.local.ExpenseEntity
 import com.travellog.app.data.local.TripWithCountries
 import com.travellog.app.data.repository.DayMediaItem
@@ -87,7 +84,6 @@ import com.travellog.app.ui.theme.LocalTravelPalette
 fun TripDetailScreen(
     tripWithCountries: TripWithCountries,
     expenses: List<ExpenseEntity>,
-    diaryLinks: List<DiaryLinkEntity>,
     homeCurrencyCode: String,
     usdRates: Map<String, Double>,
     mediaRepository: MediaRepository,
@@ -130,9 +126,6 @@ fun TripDetailScreen(
     }
 
     val expensesByDay = remember(expenses) { expenses.groupBy { it.localDate } }
-    val linkedDiariesByDay = remember(diaryLinks) {
-        diaryLinks.filter { it.linkState == DiaryLinkState.LINKED }.groupBy { it.localDate }
-    }
 
     val totalHome = remember(expenses, homeCurrencyCode, usdRates) {
         sumInHome(expenses, homeCurrencyCode, usdRates)
@@ -435,7 +428,6 @@ fun TripDetailScreen(
                 val dayNum = idx + 1
                 val dayExpenses = expensesByDay[dayIso].orEmpty()
                 val dayMedia = mediaByDay[dayIso].orEmpty()
-                val dayDiary = linkedDiariesByDay[dayIso].orEmpty().firstOrNull()
                 val dayTotalHome = sumInHome(dayExpenses, homeCurrencyCode, usdRates)
 
                 BoardingPassCard(onClick = { onOpenDay(dayIso) }) {
@@ -469,64 +461,29 @@ fun TripDetailScreen(
                                 color = p.inkPrimary
                             )
                             Spacer(modifier = Modifier.height(4.dp))
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Text(
-                                    text = if (dayExpenses.isEmpty()) "No expenses"
-                                    else "${dayExpenses.size} exp · ${CurrencyConverter.formatAmount(dayTotalHome, homeCurrencyCode)}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = p.inkMuted
-                                )
-                            }
-                            if (dayMedia.isNotEmpty() || dayDiary != null) {
+                            Text(
+                                text = if (dayExpenses.isEmpty()) "No expenses"
+                                else "${dayExpenses.size} exp · ${CurrencyConverter.formatAmount(dayTotalHome, homeCurrencyCode)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = p.inkMuted
+                            )
+                            if (dayMedia.isNotEmpty()) {
+                                val photos = dayMedia.count { !it.isVideo }
+                                val videos = dayMedia.count { it.isVideo }
+                                val label = buildList {
+                                    if (photos > 0) add("$photos photo${if (photos > 1) "s" else ""}")
+                                    if (videos > 0) add("$videos video${if (videos > 1) "s" else ""}")
+                                }.joinToString(" · ")
                                 Spacer(modifier = Modifier.height(4.dp))
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    if (dayMedia.isNotEmpty()) {
-                                        val photos = dayMedia.count { !it.isVideo }
-                                        val videos = dayMedia.count { it.isVideo }
-                                        val label = buildList {
-                                            if (photos > 0) add("$photos photo${if (photos > 1) "s" else ""}")
-                                            if (videos > 0) add("$videos video${if (videos > 1) "s" else ""}")
-                                        }.joinToString(" · ")
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.PhotoLibrary,
-                                                contentDescription = null,
-                                                tint = p.brass,
-                                                modifier = Modifier.size(13.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text(label, style = MaterialTheme.typography.labelSmall, color = p.inkMuted)
-                                        }
-                                    }
-                                    if (dayDiary != null) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(6.dp)
-                                                    .clip(CircleShape)
-                                                    .background(p.olive)
-                                            )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Icon(
-                                                imageVector = Icons.Outlined.Description,
-                                                contentDescription = null,
-                                                tint = p.olive,
-                                                modifier = Modifier.size(13.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(3.dp))
-                                            Text(
-                                                text = "Diary",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = p.olive
-                                            )
-                                        }
-                                    }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.PhotoLibrary,
+                                        contentDescription = null,
+                                        tint = p.brass,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(label, style = MaterialTheme.typography.labelSmall, color = p.inkMuted)
                                 }
                             }
                         }
@@ -543,7 +500,7 @@ fun TripDetailScreen(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("Delete Trip?") },
             text = {
-                Text("This removes \"${trip.name}\", all its logged expenses, and its synced Google Calendar event. Your photos and diary files remain untouched.")
+                Text("This removes \"${trip.name}\", all its logged expenses, and its synced Google Calendar event. Your photos and videos remain untouched.")
             },
             confirmButton = {
                 TextButton(
