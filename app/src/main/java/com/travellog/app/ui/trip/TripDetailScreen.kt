@@ -67,6 +67,7 @@ import com.travellog.app.data.repository.MediaRepository
 import com.travellog.app.domain.CurrencyConverter
 import com.travellog.app.domain.RouteClusterer
 import com.travellog.app.domain.TimezoneClock
+import com.travellog.app.domain.TripExpenseFilter
 import com.travellog.app.ui.components.BoardingPassCard
 import com.travellog.app.ui.components.CountryStampChip
 import com.travellog.app.ui.components.EditorialRouteMapCard
@@ -125,17 +126,20 @@ fun TripDetailScreen(
         days.mapIndexed { idx, d -> d to (idx + 1) }.toMap()
     }
 
-    val expensesByDay = remember(expenses) { expenses.groupBy { it.localDate } }
-
-    val totalHome = remember(expenses, homeCurrencyCode, usdRates) {
-        sumInHome(expenses, homeCurrencyCode, usdRates)
+    val inRangeExpenses = remember(expenses, trip.startDate, trip.endDate) {
+        TripExpenseFilter.inRange(expenses, trip.startDate, trip.endDate)
     }
-    val totalsByLocalCurrency = remember(expenses) {
-        expenses.groupBy { it.currencyCode }
+    val expensesByDay = remember(inRangeExpenses) { inRangeExpenses.groupBy { it.localDate } }
+
+    val totalHome = remember(inRangeExpenses, homeCurrencyCode, usdRates) {
+        sumInHome(inRangeExpenses, homeCurrencyCode, usdRates)
+    }
+    val totalsByLocalCurrency = remember(inRangeExpenses) {
+        inRangeExpenses.groupBy { it.currencyCode }
             .mapValues { (_, list) -> list.sumOf { it.amount } }
     }
-    val totalsByCategory = remember(expenses, homeCurrencyCode, usdRates) {
-        expenses.groupBy { it.category ?: "OTHER" }
+    val totalsByCategory = remember(inRangeExpenses, homeCurrencyCode, usdRates) {
+        inRangeExpenses.groupBy { it.category ?: "OTHER" }
             .mapValues { (_, list) -> sumInHome(list, homeCurrencyCode, usdRates) }
             .entries.sortedByDescending { it.value }
     }
@@ -279,7 +283,7 @@ fun TripDetailScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { if (expenses.isNotEmpty()) summaryExpanded = !summaryExpanded }
+                            .clickable { if (inRangeExpenses.isNotEmpty()) summaryExpanded = !summaryExpanded }
                             .padding(start = 18.dp, end = 18.dp, bottom = 16.dp, top = 2.dp)
                     ) {
                         Row(
@@ -299,7 +303,7 @@ fun TripDetailScreen(
                                     color = p.inkPrimary
                                 )
                             }
-                            if (expenses.isNotEmpty()) {
+                            if (inRangeExpenses.isNotEmpty()) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         text = if (summaryExpanded) "Hide Breakdown" else "Breakdown",
@@ -500,7 +504,7 @@ fun TripDetailScreen(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("Delete Trip?") },
             text = {
-                Text("This removes \"${trip.name}\", all its logged expenses, and its synced Google Calendar event. Your photos and videos remain untouched.")
+                Text("This removes \"${trip.name}\" and its synced Google Calendar event. Your logged expenses, photos, and videos are kept safely, and creating another trip covering those dates later will automatically link those expenses back in.")
             },
             confirmButton = {
                 TextButton(

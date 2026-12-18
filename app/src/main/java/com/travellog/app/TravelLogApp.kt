@@ -39,6 +39,7 @@ class AppContainer(context: Context) {
     val tripRepository = TripRepository(
         tripDao = database.tripDao(),
         countryDao = database.countryDao(),
+        expenseDao = database.expenseDao(),
         calendarSyncManager = calendarSyncManager
     )
 

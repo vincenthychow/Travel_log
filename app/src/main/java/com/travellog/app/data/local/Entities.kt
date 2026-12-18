@@ -61,14 +61,14 @@ data class TripCountryEntity(
             entity = TripEntity::class,
             parentColumns = ["id"],
             childColumns = ["tripId"],
-            onDelete = ForeignKey.CASCADE
+            onDelete = ForeignKey.SET_NULL
         )
     ],
     indices = [Index("tripId"), Index("localDate")]
 )
 data class ExpenseEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val tripId: Long,
+    val tripId: Long?,
     val localDate: String,          // FROZEN YYYY-MM-DD
     val localTime: String,          // FROZEN HH:mm
     val capturedZoneId: String,     // e.g. Asia/Tokyo

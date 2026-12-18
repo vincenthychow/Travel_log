@@ -118,8 +118,12 @@ private fun TravelLogRoot(
                 ) { backStackEntry ->
                     val tripId = backStackEntry.arguments?.getLong("tripId") ?: -1L
                     val existing = trips.firstOrNull { it.trip.id == tripId }
+                    val existingTripExpenses = remember(allExpenses, existing) {
+                        if (existing != null) allExpenses.filter { it.tripId == existing.trip.id } else emptyList()
+                    }
                     CreateEditTripScreen(
                         existingTrip = existing,
+                        existingTripExpenses = existingTripExpenses,
                         allCountries = allCountries,
                         settings = settings,
                         calendarSyncManager = container.calendarSyncManager,

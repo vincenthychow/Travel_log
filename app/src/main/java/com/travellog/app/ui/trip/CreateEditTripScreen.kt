@@ -25,7 +25,9 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
@@ -59,10 +61,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.travellog.app.data.local.AppSettings
 import com.travellog.app.data.local.CountryEntity
+import com.travellog.app.data.local.ExpenseEntity
 import com.travellog.app.data.local.TripWithCountries
 import com.travellog.app.data.repository.CalendarSyncManager
 import com.travellog.app.data.repository.DeviceCalendar
 import com.travellog.app.domain.TimezoneClock
+import com.travellog.app.domain.TripExpenseFilter
 import com.travellog.app.ui.components.BoardingPassCard
 import com.travellog.app.ui.components.CountryPickerSheet
 import com.travellog.app.ui.components.CountryStampChip
@@ -76,6 +80,7 @@ import java.time.ZoneOffset
 @Composable
 fun CreateEditTripScreen(
     existingTrip: TripWithCountries?,
+    existingTripExpenses: List<ExpenseEntity> = emptyList(),
     allCountries: List<CountryEntity>,
     settings: AppSettings,
     calendarSyncManager: CalendarSyncManager,
@@ -118,7 +123,16 @@ fun CreateEditTripScreen(
 
     var showCountryPicker by remember { mutableStateOf(false) }
     var showDateRangePicker by remember { mutableStateOf(false) }
+    var showOutsideRangeWarning by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
+
+    val outsideExpenses = remember(existingTrip, existingTripExpenses, startDate, endDate) {
+        if (existingTrip != null) {
+            TripExpenseFilter.outsideRange(existingTripExpenses, startDate, endDate)
+        } else {
+            emptyList()
+        }
+    }
 
     val calendarPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -392,6 +406,10 @@ fun CreateEditTripScreen(
                         validationError = "Please select at least 1 destination country."
                         return@Button
                     }
+                    if (existingTrip != null && outsideExpenses.isNotEmpty()) {
+                        showOutsideRangeWarning = true
+                        return@Button
+                    }
                     onSave(
                         existingTrip?.trip?.id,
                         name.trim(),
@@ -468,5 +486,42 @@ fun CreateEditTripScreen(
                 modifier = Modifier.height(480.dp)
             )
         }
+    }
+
+    if (showOutsideRangeWarning) {
+        val expenseCount = outsideExpenses.size
+        val dayCount = outsideExpenses.map { it.localDate }.distinct().size
+        AlertDialog(
+            onDismissRequest = { showOutsideRangeWarning = false },
+            title = { Text("Expenses Outside New Dates") },
+            text = {
+                Text(
+                    text = "$expenseCount expense${if (expenseCount == 1) "" else "s"} across $dayCount day${if (dayCount == 1) "" else "s"} fall outside the updated trip dates.\n\nThey will NOT be deleted, and they will NOT be counted toward this trip's total while outside those dates. They will automatically link back and count again if you edit this trip or create another trip covering those days later."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showOutsideRangeWarning = false
+                        onSave(
+                            existingTrip?.trip?.id,
+                            name.trim(),
+                            startDate,
+                            endDate,
+                            selectedCodes,
+                            syncToCalendar,
+                            selectedCalendarId
+                        )
+                    }
+                ) {
+                    Text("Update Trip", color = p.terracotta)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showOutsideRangeWarning = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }

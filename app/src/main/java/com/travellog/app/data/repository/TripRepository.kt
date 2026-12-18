@@ -1,6 +1,7 @@
 package com.travellog.app.data.repository
 
 import com.travellog.app.data.local.CountryDao
+import com.travellog.app.data.local.ExpenseDao
 import com.travellog.app.data.local.TripDao
 import com.travellog.app.data.local.TripEntity
 import com.travellog.app.data.local.TripWithCountries
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 class TripRepository(
     private val tripDao: TripDao,
     private val countryDao: CountryDao,
+    private val expenseDao: ExpenseDao,
     private val calendarSyncManager: CalendarSyncManager
 ) {
     fun observeAllTrips(): Flow<List<TripWithCountries>> = tripDao.observeAllTripsWithCountries()
@@ -51,6 +53,10 @@ class TripRepository(
             existing.id
         }
         tripDao.replaceTripCountries(tripId, countryCodes.take(10))
+        if (existing != null) {
+            expenseDao.detachExpensesOutsideRange(tripId, startDate, endDate)
+        }
+        expenseDao.attachUnlinkedExpensesInRange(tripId, startDate, endDate)
 
         if (syncToCalendar && effectiveCalendarId != null) {
             val newEventId = calendarSyncManager.syncTripToCalendar(

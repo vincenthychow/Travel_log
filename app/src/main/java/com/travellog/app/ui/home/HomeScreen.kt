@@ -57,6 +57,7 @@ import com.travellog.app.data.local.TripWithCountries
 import com.travellog.app.data.repository.MediaRepository
 import com.travellog.app.domain.CurrencyConverter
 import com.travellog.app.domain.TimezoneClock
+import com.travellog.app.domain.TripExpenseFilter
 import com.travellog.app.ui.components.BoardingPassCard
 import com.travellog.app.ui.components.CountryStampChip
 import com.travellog.app.ui.components.PerforatedDivider
@@ -85,7 +86,7 @@ fun HomeScreen(
     val today = remember { TimezoneClock.todayLocalDate() }
 
     val expensesByTrip = remember(allExpenses) {
-        allExpenses.groupBy { it.tripId }
+        allExpenses.filter { it.tripId != null }.groupBy { it.tripId!! }
     }
 
     // Load up to 2 cover photos per trip if media permission is granted (otherwise Polaroids show colorful generic travel scenes)
@@ -158,7 +159,11 @@ fun HomeScreen(
                     SectionLabel("ON THE ROAD TODAY")
                 }
                 items(activeTrips, key = { "active_${it.trip.id}" }) { active ->
-                    val tripExpenses = expensesByTrip[active.trip.id].orEmpty()
+                    val tripExpenses = TripExpenseFilter.inRange(
+                        expensesByTrip[active.trip.id].orEmpty(),
+                        active.trip.startDate,
+                        active.trip.endDate
+                    )
                     val todayExpenses = tripExpenses.filter { it.localDate == today }
                     val todayTotalHome = sumInHome(todayExpenses, homeCurrencyCode, usdRates)
                     val totalDays = TimezoneClock.tripDaysBetween(active.trip.startDate, active.trip.endDate).size
@@ -426,8 +431,11 @@ private fun TripArchiveCard(
 ) {
     val p = LocalTravelPalette.current
     val daysCount = TimezoneClock.tripDaysBetween(trip.trip.startDate, trip.trip.endDate).size
-    val totalHome = remember(expenses, homeCurrencyCode, usdRates) {
-        sumInHome(expenses, homeCurrencyCode, usdRates)
+    val inRangeExpenses = remember(expenses, trip.trip.startDate, trip.trip.endDate) {
+        TripExpenseFilter.inRange(expenses, trip.trip.startDate, trip.trip.endDate)
+    }
+    val totalHome = remember(inRangeExpenses, homeCurrencyCode, usdRates) {
+        sumInHome(inRangeExpenses, homeCurrencyCode, usdRates)
     }
 
     BoardingPassCard(onClick = onClick) {
@@ -472,7 +480,7 @@ private fun TripArchiveCard(
         ) {
             Column {
                 Text(
-                    text = "$daysCount ${if (daysCount == 1) "Day" else "Days"} · ${expenses.size} Expenses",
+                    text = "$daysCount ${if (daysCount == 1) "Day" else "Days"} · ${inRangeExpenses.size} Expenses",
                     style = MaterialTheme.typography.bodySmall,
                     color = p.inkMuted
                 )

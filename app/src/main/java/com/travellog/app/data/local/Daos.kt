@@ -76,6 +76,12 @@ interface ExpenseDao {
 
     @Query("DELETE FROM expenses WHERE id = :expenseId")
     suspend fun deleteExpenseById(expenseId: Long)
+
+    @Query("UPDATE expenses SET tripId = NULL WHERE tripId = :tripId AND (localDate < :startDate OR localDate > :endDate)")
+    suspend fun detachExpensesOutsideRange(tripId: Long, startDate: String, endDate: String)
+
+    @Query("UPDATE expenses SET tripId = :tripId WHERE tripId IS NULL AND localDate >= :startDate AND localDate <= :endDate")
+    suspend fun attachUnlinkedExpensesInRange(tripId: Long, startDate: String, endDate: String): Int
 }
 
 @Dao
