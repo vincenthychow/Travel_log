@@ -1,0 +1,2142 @@
+{
+  "seededAtUtc": "2026-12-18T13:04:18Z",
+  "source": "REST Countries + Open ExchangeRate-API",
+  "countries": [
+    {
+      "code": "AF",
+      "name": "Afghanistan",
+      "currencyCode": "AFN",
+      "currencyName": "Afghan afghani",
+      "currencySymbol": "؋",
+      "flagEmoji": "🇦🇫"
+    },
+    {
+      "code": "AL",
+      "name": "Albania",
+      "currencyCode": "ALL",
+      "currencyName": "Albanian lek",
+      "currencySymbol": "L",
+      "flagEmoji": "🇦🇱"
+    },
+    {
+      "code": "DZ",
+      "name": "Algeria",
+      "currencyCode": "DZD",
+      "currencyName": "Algerian dinar",
+      "currencySymbol": "د.ج",
+      "flagEmoji": "🇩🇿"
+    },
+    {
+      "code": "AS",
+      "name": "American Samoa",
+      "currencyCode": "USD",
+      "currencyName": "United States dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇦🇸"
+    },
+    {
+      "code": "AD",
+      "name": "Andorra",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇦🇩"
+    },
+    {
+      "code": "AO",
+      "name": "Angola",
+      "currencyCode": "AOA",
+      "currencyName": "Angolan kwanza",
+      "currencySymbol": "Kz",
+      "flagEmoji": "🇦🇴"
+    },
+    {
+      "code": "AI",
+      "name": "Anguilla",
+      "currencyCode": "XCD",
+      "currencyName": "Eastern Caribbean dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇦🇮"
+    },
+    {
+      "code": "AG",
+      "name": "Antigua and Barbuda",
+      "currencyCode": "XCD",
+      "currencyName": "Eastern Caribbean dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇦🇬"
+    },
+    {
+      "code": "AR",
+      "name": "Argentina",
+      "currencyCode": "ARS",
+      "currencyName": "Argentine peso",
+      "currencySymbol": "$",
+      "flagEmoji": "🇦🇷"
+    },
+    {
+      "code": "AM",
+      "name": "Armenia",
+      "currencyCode": "AMD",
+      "currencyName": "Armenian dram",
+      "currencySymbol": "֏",
+      "flagEmoji": "🇦🇲"
+    },
+    {
+      "code": "AW",
+      "name": "Aruba",
+      "currencyCode": "AWG",
+      "currencyName": "Aruban florin",
+      "currencySymbol": "ƒ",
+      "flagEmoji": "🇦🇼"
+    },
+    {
+      "code": "AU",
+      "name": "Australia",
+      "currencyCode": "AUD",
+      "currencyName": "Australian dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇦🇺"
+    },
+    {
+      "code": "AT",
+      "name": "Austria",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇦🇹"
+    },
+    {
+      "code": "AZ",
+      "name": "Azerbaijan",
+      "currencyCode": "AZN",
+      "currencyName": "Azerbaijani manat",
+      "currencySymbol": "₼",
+      "flagEmoji": "🇦🇿"
+    },
+    {
+      "code": "BS",
+      "name": "Bahamas",
+      "currencyCode": "BSD",
+      "currencyName": "Bahamian dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇧🇸"
+    },
+    {
+      "code": "BH",
+      "name": "Bahrain",
+      "currencyCode": "BHD",
+      "currencyName": "Bahraini dinar",
+      "currencySymbol": "د.ب",
+      "flagEmoji": "🇧🇭"
+    },
+    {
+      "code": "BD",
+      "name": "Bangladesh",
+      "currencyCode": "BDT",
+      "currencyName": "Bangladeshi taka",
+      "currencySymbol": "৳",
+      "flagEmoji": "🇧🇩"
+    },
+    {
+      "code": "BB",
+      "name": "Barbados",
+      "currencyCode": "BBD",
+      "currencyName": "Barbadian dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇧🇧"
+    },
+    {
+      "code": "BY",
+      "name": "Belarus",
+      "currencyCode": "BYN",
+      "currencyName": "Belarusian ruble",
+      "currencySymbol": "Br",
+      "flagEmoji": "🇧🇾"
+    },
+    {
+      "code": "BE",
+      "name": "Belgium",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇧🇪"
+    },
+    {
+      "code": "BZ",
+      "name": "Belize",
+      "currencyCode": "BZD",
+      "currencyName": "Belize dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇧🇿"
+    },
+    {
+      "code": "BJ",
+      "name": "Benin",
+      "currencyCode": "XOF",
+      "currencyName": "West African CFA franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇧🇯"
+    },
+    {
+      "code": "BM",
+      "name": "Bermuda",
+      "currencyCode": "BMD",
+      "currencyName": "Bermudian dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇧🇲"
+    },
+    {
+      "code": "BT",
+      "name": "Bhutan",
+      "currencyCode": "BTN",
+      "currencyName": "Bhutanese ngultrum",
+      "currencySymbol": "Nu.",
+      "flagEmoji": "🇧🇹"
+    },
+    {
+      "code": "BO",
+      "name": "Bolivia",
+      "currencyCode": "BOB",
+      "currencyName": "Bolivian boliviano",
+      "currencySymbol": "Bs.",
+      "flagEmoji": "🇧🇴"
+    },
+    {
+      "code": "BA",
+      "name": "Bosnia and Herzegovina",
+      "currencyCode": "BAM",
+      "currencyName": "Bosnia and Herzegovina convertible mark",
+      "currencySymbol": "KM",
+      "flagEmoji": "🇧🇦"
+    },
+    {
+      "code": "BW",
+      "name": "Botswana",
+      "currencyCode": "BWP",
+      "currencyName": "Botswana pula",
+      "currencySymbol": "P",
+      "flagEmoji": "🇧🇼"
+    },
+    {
+      "code": "BR",
+      "name": "Brazil",
+      "currencyCode": "BRL",
+      "currencyName": "Brazilian real",
+      "currencySymbol": "R$",
+      "flagEmoji": "🇧🇷"
+    },
+    {
+      "code": "IO",
+      "name": "British Indian Ocean Territory",
+      "currencyCode": "USD",
+      "currencyName": "United States dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇮🇴"
+    },
+    {
+      "code": "VG",
+      "name": "British Virgin Islands",
+      "currencyCode": "USD",
+      "currencyName": "United States dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇻🇬"
+    },
+    {
+      "code": "BN",
+      "name": "Brunei",
+      "currencyCode": "BND",
+      "currencyName": "Brunei dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇧🇳"
+    },
+    {
+      "code": "BG",
+      "name": "Bulgaria",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇧🇬"
+    },
+    {
+      "code": "BF",
+      "name": "Burkina Faso",
+      "currencyCode": "XOF",
+      "currencyName": "West African CFA franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇧🇫"
+    },
+    {
+      "code": "BI",
+      "name": "Burundi",
+      "currencyCode": "BIF",
+      "currencyName": "Burundian franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇧🇮"
+    },
+    {
+      "code": "KH",
+      "name": "Cambodia",
+      "currencyCode": "KHR",
+      "currencyName": "Cambodian riel",
+      "currencySymbol": "៛",
+      "flagEmoji": "🇰🇭"
+    },
+    {
+      "code": "CM",
+      "name": "Cameroon",
+      "currencyCode": "XAF",
+      "currencyName": "Central African CFA franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇨🇲"
+    },
+    {
+      "code": "CA",
+      "name": "Canada",
+      "currencyCode": "CAD",
+      "currencyName": "Canadian dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇨🇦"
+    },
+    {
+      "code": "CV",
+      "name": "Cape Verde",
+      "currencyCode": "CVE",
+      "currencyName": "Cape Verdean escudo",
+      "currencySymbol": "Esc",
+      "flagEmoji": "🇨🇻"
+    },
+    {
+      "code": "BQ",
+      "name": "Caribbean Netherlands",
+      "currencyCode": "USD",
+      "currencyName": "United States dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇧🇶"
+    },
+    {
+      "code": "KY",
+      "name": "Cayman Islands",
+      "currencyCode": "KYD",
+      "currencyName": "Cayman Islands dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇰🇾"
+    },
+    {
+      "code": "CF",
+      "name": "Central African Republic",
+      "currencyCode": "XAF",
+      "currencyName": "Central African CFA franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇨🇫"
+    },
+    {
+      "code": "TD",
+      "name": "Chad",
+      "currencyCode": "XAF",
+      "currencyName": "Central African CFA franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇹🇩"
+    },
+    {
+      "code": "CL",
+      "name": "Chile",
+      "currencyCode": "CLP",
+      "currencyName": "Chilean peso",
+      "currencySymbol": "$",
+      "flagEmoji": "🇨🇱"
+    },
+    {
+      "code": "CN",
+      "name": "China",
+      "currencyCode": "CNY",
+      "currencyName": "Chinese yuan",
+      "currencySymbol": "¥",
+      "flagEmoji": "🇨🇳"
+    },
+    {
+      "code": "CX",
+      "name": "Christmas Island",
+      "currencyCode": "AUD",
+      "currencyName": "Australian dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇨🇽"
+    },
+    {
+      "code": "CC",
+      "name": "Cocos (Keeling) Islands",
+      "currencyCode": "AUD",
+      "currencyName": "Australian dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇨🇨"
+    },
+    {
+      "code": "CO",
+      "name": "Colombia",
+      "currencyCode": "COP",
+      "currencyName": "Colombian peso",
+      "currencySymbol": "$",
+      "flagEmoji": "🇨🇴"
+    },
+    {
+      "code": "KM",
+      "name": "Comoros",
+      "currencyCode": "KMF",
+      "currencyName": "Comorian franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇰🇲"
+    },
+    {
+      "code": "CG",
+      "name": "Congo",
+      "currencyCode": "XAF",
+      "currencyName": "Central African CFA franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇨🇬"
+    },
+    {
+      "code": "CK",
+      "name": "Cook Islands",
+      "currencyCode": "CKD",
+      "currencyName": "Cook Islands dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇨🇰"
+    },
+    {
+      "code": "CR",
+      "name": "Costa Rica",
+      "currencyCode": "CRC",
+      "currencyName": "Costa Rican colón",
+      "currencySymbol": "₡",
+      "flagEmoji": "🇨🇷"
+    },
+    {
+      "code": "HR",
+      "name": "Croatia",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇭🇷"
+    },
+    {
+      "code": "CU",
+      "name": "Cuba",
+      "currencyCode": "CUP",
+      "currencyName": "Cuban peso",
+      "currencySymbol": "$",
+      "flagEmoji": "🇨🇺"
+    },
+    {
+      "code": "CW",
+      "name": "Curaçao",
+      "currencyCode": "XCG",
+      "currencyName": "Caribbean guilder",
+      "currencySymbol": "Cg",
+      "flagEmoji": "🇨🇼"
+    },
+    {
+      "code": "CY",
+      "name": "Cyprus",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇨🇾"
+    },
+    {
+      "code": "CZ",
+      "name": "Czechia",
+      "currencyCode": "CZK",
+      "currencyName": "Czech koruna",
+      "currencySymbol": "Kč",
+      "flagEmoji": "🇨🇿"
+    },
+    {
+      "code": "CD",
+      "name": "DR Congo",
+      "currencyCode": "CDF",
+      "currencyName": "Congolese franc",
+      "currencySymbol": "FC",
+      "flagEmoji": "🇨🇩"
+    },
+    {
+      "code": "DK",
+      "name": "Denmark",
+      "currencyCode": "DKK",
+      "currencyName": "Danish krone",
+      "currencySymbol": "kr",
+      "flagEmoji": "🇩🇰"
+    },
+    {
+      "code": "DJ",
+      "name": "Djibouti",
+      "currencyCode": "DJF",
+      "currencyName": "Djiboutian franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇩🇯"
+    },
+    {
+      "code": "DM",
+      "name": "Dominica",
+      "currencyCode": "XCD",
+      "currencyName": "Eastern Caribbean dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇩🇲"
+    },
+    {
+      "code": "DO",
+      "name": "Dominican Republic",
+      "currencyCode": "DOP",
+      "currencyName": "Dominican peso",
+      "currencySymbol": "$",
+      "flagEmoji": "🇩🇴"
+    },
+    {
+      "code": "EC",
+      "name": "Ecuador",
+      "currencyCode": "USD",
+      "currencyName": "United States dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇪🇨"
+    },
+    {
+      "code": "EG",
+      "name": "Egypt",
+      "currencyCode": "EGP",
+      "currencyName": "Egyptian pound",
+      "currencySymbol": "£",
+      "flagEmoji": "🇪🇬"
+    },
+    {
+      "code": "SV",
+      "name": "El Salvador",
+      "currencyCode": "USD",
+      "currencyName": "United States dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇸🇻"
+    },
+    {
+      "code": "GQ",
+      "name": "Equatorial Guinea",
+      "currencyCode": "XAF",
+      "currencyName": "Central African CFA franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇬🇶"
+    },
+    {
+      "code": "ER",
+      "name": "Eritrea",
+      "currencyCode": "ERN",
+      "currencyName": "Eritrean nakfa",
+      "currencySymbol": "Nfk",
+      "flagEmoji": "🇪🇷"
+    },
+    {
+      "code": "EE",
+      "name": "Estonia",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇪🇪"
+    },
+    {
+      "code": "SZ",
+      "name": "Eswatini",
+      "currencyCode": "SZL",
+      "currencyName": "Swazi lilangeni",
+      "currencySymbol": "L",
+      "flagEmoji": "🇸🇿"
+    },
+    {
+      "code": "ET",
+      "name": "Ethiopia",
+      "currencyCode": "ETB",
+      "currencyName": "Ethiopian birr",
+      "currencySymbol": "Br",
+      "flagEmoji": "🇪🇹"
+    },
+    {
+      "code": "FK",
+      "name": "Falkland Islands",
+      "currencyCode": "FKP",
+      "currencyName": "Falkland Islands pound",
+      "currencySymbol": "£",
+      "flagEmoji": "🇫🇰"
+    },
+    {
+      "code": "FO",
+      "name": "Faroe Islands",
+      "currencyCode": "DKK",
+      "currencyName": "Danish krone",
+      "currencySymbol": "kr",
+      "flagEmoji": "🇫🇴"
+    },
+    {
+      "code": "FJ",
+      "name": "Fiji",
+      "currencyCode": "FJD",
+      "currencyName": "Fijian dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇫🇯"
+    },
+    {
+      "code": "FI",
+      "name": "Finland",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇫🇮"
+    },
+    {
+      "code": "FR",
+      "name": "France",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇫🇷"
+    },
+    {
+      "code": "GF",
+      "name": "French Guiana",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇬🇫"
+    },
+    {
+      "code": "PF",
+      "name": "French Polynesia",
+      "currencyCode": "XPF",
+      "currencyName": "CFP franc",
+      "currencySymbol": "₣",
+      "flagEmoji": "🇵🇫"
+    },
+    {
+      "code": "TF",
+      "name": "French Southern and Antarctic Lands",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇹🇫"
+    },
+    {
+      "code": "GA",
+      "name": "Gabon",
+      "currencyCode": "XAF",
+      "currencyName": "Central African CFA franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇬🇦"
+    },
+    {
+      "code": "GM",
+      "name": "Gambia",
+      "currencyCode": "GMD",
+      "currencyName": "dalasi",
+      "currencySymbol": "D",
+      "flagEmoji": "🇬🇲"
+    },
+    {
+      "code": "GE",
+      "name": "Georgia",
+      "currencyCode": "GEL",
+      "currencyName": "lari",
+      "currencySymbol": "₾",
+      "flagEmoji": "🇬🇪"
+    },
+    {
+      "code": "DE",
+      "name": "Germany",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇩🇪"
+    },
+    {
+      "code": "GH",
+      "name": "Ghana",
+      "currencyCode": "GHS",
+      "currencyName": "Ghanaian cedi",
+      "currencySymbol": "₵",
+      "flagEmoji": "🇬🇭"
+    },
+    {
+      "code": "GI",
+      "name": "Gibraltar",
+      "currencyCode": "GIP",
+      "currencyName": "Gibraltar pound",
+      "currencySymbol": "£",
+      "flagEmoji": "🇬🇮"
+    },
+    {
+      "code": "GR",
+      "name": "Greece",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇬🇷"
+    },
+    {
+      "code": "GL",
+      "name": "Greenland",
+      "currencyCode": "DKK",
+      "currencyName": "krone",
+      "currencySymbol": "kr.",
+      "flagEmoji": "🇬🇱"
+    },
+    {
+      "code": "GD",
+      "name": "Grenada",
+      "currencyCode": "XCD",
+      "currencyName": "Eastern Caribbean dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇬🇩"
+    },
+    {
+      "code": "GP",
+      "name": "Guadeloupe",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇬🇵"
+    },
+    {
+      "code": "GU",
+      "name": "Guam",
+      "currencyCode": "USD",
+      "currencyName": "United States dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇬🇺"
+    },
+    {
+      "code": "GT",
+      "name": "Guatemala",
+      "currencyCode": "GTQ",
+      "currencyName": "Guatemalan quetzal",
+      "currencySymbol": "Q",
+      "flagEmoji": "🇬🇹"
+    },
+    {
+      "code": "GG",
+      "name": "Guernsey",
+      "currencyCode": "GBP",
+      "currencyName": "British pound",
+      "currencySymbol": "£",
+      "flagEmoji": "🇬🇬"
+    },
+    {
+      "code": "GN",
+      "name": "Guinea",
+      "currencyCode": "GNF",
+      "currencyName": "Guinean franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇬🇳"
+    },
+    {
+      "code": "GW",
+      "name": "Guinea-Bissau",
+      "currencyCode": "XOF",
+      "currencyName": "West African CFA franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇬🇼"
+    },
+    {
+      "code": "GY",
+      "name": "Guyana",
+      "currencyCode": "GYD",
+      "currencyName": "Guyanese dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇬🇾"
+    },
+    {
+      "code": "HT",
+      "name": "Haiti",
+      "currencyCode": "HTG",
+      "currencyName": "Haitian gourde",
+      "currencySymbol": "G",
+      "flagEmoji": "🇭🇹"
+    },
+    {
+      "code": "HN",
+      "name": "Honduras",
+      "currencyCode": "HNL",
+      "currencyName": "Honduran lempira",
+      "currencySymbol": "L",
+      "flagEmoji": "🇭🇳"
+    },
+    {
+      "code": "HK",
+      "name": "Hong Kong",
+      "currencyCode": "HKD",
+      "currencyName": "Hong Kong dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇭🇰"
+    },
+    {
+      "code": "HU",
+      "name": "Hungary",
+      "currencyCode": "HUF",
+      "currencyName": "Hungarian forint",
+      "currencySymbol": "Ft",
+      "flagEmoji": "🇭🇺"
+    },
+    {
+      "code": "IS",
+      "name": "Iceland",
+      "currencyCode": "ISK",
+      "currencyName": "Icelandic króna",
+      "currencySymbol": "kr",
+      "flagEmoji": "🇮🇸"
+    },
+    {
+      "code": "IN",
+      "name": "India",
+      "currencyCode": "INR",
+      "currencyName": "Indian rupee",
+      "currencySymbol": "₹",
+      "flagEmoji": "🇮🇳"
+    },
+    {
+      "code": "ID",
+      "name": "Indonesia",
+      "currencyCode": "IDR",
+      "currencyName": "Indonesian rupiah",
+      "currencySymbol": "Rp",
+      "flagEmoji": "🇮🇩"
+    },
+    {
+      "code": "IR",
+      "name": "Iran",
+      "currencyCode": "IRR",
+      "currencyName": "Iranian rial",
+      "currencySymbol": "﷼",
+      "flagEmoji": "🇮🇷"
+    },
+    {
+      "code": "IQ",
+      "name": "Iraq",
+      "currencyCode": "IQD",
+      "currencyName": "Iraqi dinar",
+      "currencySymbol": "د.ع",
+      "flagEmoji": "🇮🇶"
+    },
+    {
+      "code": "IE",
+      "name": "Ireland",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇮🇪"
+    },
+    {
+      "code": "IM",
+      "name": "Isle of Man",
+      "currencyCode": "GBP",
+      "currencyName": "British pound",
+      "currencySymbol": "£",
+      "flagEmoji": "🇮🇲"
+    },
+    {
+      "code": "IL",
+      "name": "Israel",
+      "currencyCode": "ILS",
+      "currencyName": "Israeli new shekel",
+      "currencySymbol": "₪",
+      "flagEmoji": "🇮🇱"
+    },
+    {
+      "code": "IT",
+      "name": "Italy",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇮🇹"
+    },
+    {
+      "code": "CI",
+      "name": "Ivory Coast",
+      "currencyCode": "XOF",
+      "currencyName": "West African CFA franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇨🇮"
+    },
+    {
+      "code": "JM",
+      "name": "Jamaica",
+      "currencyCode": "JMD",
+      "currencyName": "Jamaican dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇯🇲"
+    },
+    {
+      "code": "JP",
+      "name": "Japan",
+      "currencyCode": "JPY",
+      "currencyName": "Japanese yen",
+      "currencySymbol": "¥",
+      "flagEmoji": "🇯🇵"
+    },
+    {
+      "code": "JE",
+      "name": "Jersey",
+      "currencyCode": "GBP",
+      "currencyName": "British pound",
+      "currencySymbol": "£",
+      "flagEmoji": "🇯🇪"
+    },
+    {
+      "code": "JO",
+      "name": "Jordan",
+      "currencyCode": "JOD",
+      "currencyName": "Jordanian dinar",
+      "currencySymbol": "د.ا",
+      "flagEmoji": "🇯🇴"
+    },
+    {
+      "code": "KZ",
+      "name": "Kazakhstan",
+      "currencyCode": "KZT",
+      "currencyName": "Kazakhstani tenge",
+      "currencySymbol": "₸",
+      "flagEmoji": "🇰🇿"
+    },
+    {
+      "code": "KE",
+      "name": "Kenya",
+      "currencyCode": "KES",
+      "currencyName": "Kenyan shilling",
+      "currencySymbol": "Sh",
+      "flagEmoji": "🇰🇪"
+    },
+    {
+      "code": "KI",
+      "name": "Kiribati",
+      "currencyCode": "AUD",
+      "currencyName": "Australian dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇰🇮"
+    },
+    {
+      "code": "XK",
+      "name": "Kosovo",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇽🇰"
+    },
+    {
+      "code": "KW",
+      "name": "Kuwait",
+      "currencyCode": "KWD",
+      "currencyName": "Kuwaiti dinar",
+      "currencySymbol": "د.ك",
+      "flagEmoji": "🇰🇼"
+    },
+    {
+      "code": "KG",
+      "name": "Kyrgyzstan",
+      "currencyCode": "KGS",
+      "currencyName": "Kyrgyzstani som",
+      "currencySymbol": "с",
+      "flagEmoji": "🇰🇬"
+    },
+    {
+      "code": "LA",
+      "name": "Laos",
+      "currencyCode": "LAK",
+      "currencyName": "Lao kip",
+      "currencySymbol": "₭",
+      "flagEmoji": "🇱🇦"
+    },
+    {
+      "code": "LV",
+      "name": "Latvia",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇱🇻"
+    },
+    {
+      "code": "LB",
+      "name": "Lebanon",
+      "currencyCode": "LBP",
+      "currencyName": "Lebanese pound",
+      "currencySymbol": "ل.ل",
+      "flagEmoji": "🇱🇧"
+    },
+    {
+      "code": "LS",
+      "name": "Lesotho",
+      "currencyCode": "LSL",
+      "currencyName": "Lesotho loti",
+      "currencySymbol": "L",
+      "flagEmoji": "🇱🇸"
+    },
+    {
+      "code": "LR",
+      "name": "Liberia",
+      "currencyCode": "LRD",
+      "currencyName": "Liberian dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇱🇷"
+    },
+    {
+      "code": "LY",
+      "name": "Libya",
+      "currencyCode": "LYD",
+      "currencyName": "Libyan dinar",
+      "currencySymbol": "د.ل",
+      "flagEmoji": "🇱🇾"
+    },
+    {
+      "code": "LI",
+      "name": "Liechtenstein",
+      "currencyCode": "CHF",
+      "currencyName": "Swiss franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇱🇮"
+    },
+    {
+      "code": "LT",
+      "name": "Lithuania",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇱🇹"
+    },
+    {
+      "code": "LU",
+      "name": "Luxembourg",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇱🇺"
+    },
+    {
+      "code": "MO",
+      "name": "Macau",
+      "currencyCode": "MOP",
+      "currencyName": "Macanese pataca",
+      "currencySymbol": "P",
+      "flagEmoji": "🇲🇴"
+    },
+    {
+      "code": "MG",
+      "name": "Madagascar",
+      "currencyCode": "MGA",
+      "currencyName": "Malagasy ariary",
+      "currencySymbol": "Ar",
+      "flagEmoji": "🇲🇬"
+    },
+    {
+      "code": "MW",
+      "name": "Malawi",
+      "currencyCode": "MWK",
+      "currencyName": "Malawian kwacha",
+      "currencySymbol": "MK",
+      "flagEmoji": "🇲🇼"
+    },
+    {
+      "code": "MY",
+      "name": "Malaysia",
+      "currencyCode": "MYR",
+      "currencyName": "Malaysian ringgit",
+      "currencySymbol": "RM",
+      "flagEmoji": "🇲🇾"
+    },
+    {
+      "code": "MV",
+      "name": "Maldives",
+      "currencyCode": "MVR",
+      "currencyName": "Maldivian rufiyaa",
+      "currencySymbol": ".ރ",
+      "flagEmoji": "🇲🇻"
+    },
+    {
+      "code": "ML",
+      "name": "Mali",
+      "currencyCode": "XOF",
+      "currencyName": "West African CFA franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇲🇱"
+    },
+    {
+      "code": "MT",
+      "name": "Malta",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇲🇹"
+    },
+    {
+      "code": "MH",
+      "name": "Marshall Islands",
+      "currencyCode": "USD",
+      "currencyName": "United States dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇲🇭"
+    },
+    {
+      "code": "MQ",
+      "name": "Martinique",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇲🇶"
+    },
+    {
+      "code": "MR",
+      "name": "Mauritania",
+      "currencyCode": "MRU",
+      "currencyName": "Mauritanian ouguiya",
+      "currencySymbol": "UM",
+      "flagEmoji": "🇲🇷"
+    },
+    {
+      "code": "MU",
+      "name": "Mauritius",
+      "currencyCode": "MUR",
+      "currencyName": "Mauritian rupee",
+      "currencySymbol": "₨",
+      "flagEmoji": "🇲🇺"
+    },
+    {
+      "code": "YT",
+      "name": "Mayotte",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇾🇹"
+    },
+    {
+      "code": "MX",
+      "name": "Mexico",
+      "currencyCode": "MXN",
+      "currencyName": "Mexican peso",
+      "currencySymbol": "$",
+      "flagEmoji": "🇲🇽"
+    },
+    {
+      "code": "MD",
+      "name": "Moldova",
+      "currencyCode": "MDL",
+      "currencyName": "Moldovan leu",
+      "currencySymbol": "L",
+      "flagEmoji": "🇲🇩"
+    },
+    {
+      "code": "MC",
+      "name": "Monaco",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇲🇨"
+    },
+    {
+      "code": "MN",
+      "name": "Mongolia",
+      "currencyCode": "MNT",
+      "currencyName": "Mongolian tögrög",
+      "currencySymbol": "₮",
+      "flagEmoji": "🇲🇳"
+    },
+    {
+      "code": "ME",
+      "name": "Montenegro",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇲🇪"
+    },
+    {
+      "code": "MS",
+      "name": "Montserrat",
+      "currencyCode": "XCD",
+      "currencyName": "Eastern Caribbean dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇲🇸"
+    },
+    {
+      "code": "MA",
+      "name": "Morocco",
+      "currencyCode": "MAD",
+      "currencyName": "Moroccan dirham",
+      "currencySymbol": "د.م.",
+      "flagEmoji": "🇲🇦"
+    },
+    {
+      "code": "MZ",
+      "name": "Mozambique",
+      "currencyCode": "MZN",
+      "currencyName": "Mozambican metical",
+      "currencySymbol": "MT",
+      "flagEmoji": "🇲🇿"
+    },
+    {
+      "code": "MM",
+      "name": "Myanmar",
+      "currencyCode": "MMK",
+      "currencyName": "Burmese kyat",
+      "currencySymbol": "Ks",
+      "flagEmoji": "🇲🇲"
+    },
+    {
+      "code": "NA",
+      "name": "Namibia",
+      "currencyCode": "NAD",
+      "currencyName": "Namibian dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇳🇦"
+    },
+    {
+      "code": "NR",
+      "name": "Nauru",
+      "currencyCode": "AUD",
+      "currencyName": "Australian dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇳🇷"
+    },
+    {
+      "code": "NP",
+      "name": "Nepal",
+      "currencyCode": "NPR",
+      "currencyName": "Nepalese rupee",
+      "currencySymbol": "₨",
+      "flagEmoji": "🇳🇵"
+    },
+    {
+      "code": "NL",
+      "name": "Netherlands",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇳🇱"
+    },
+    {
+      "code": "NC",
+      "name": "New Caledonia",
+      "currencyCode": "XPF",
+      "currencyName": "CFP franc",
+      "currencySymbol": "₣",
+      "flagEmoji": "🇳🇨"
+    },
+    {
+      "code": "NZ",
+      "name": "New Zealand",
+      "currencyCode": "NZD",
+      "currencyName": "New Zealand dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇳🇿"
+    },
+    {
+      "code": "NI",
+      "name": "Nicaragua",
+      "currencyCode": "NIO",
+      "currencyName": "Nicaraguan córdoba",
+      "currencySymbol": "C$",
+      "flagEmoji": "🇳🇮"
+    },
+    {
+      "code": "NE",
+      "name": "Niger",
+      "currencyCode": "XOF",
+      "currencyName": "West African CFA franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇳🇪"
+    },
+    {
+      "code": "NG",
+      "name": "Nigeria",
+      "currencyCode": "NGN",
+      "currencyName": "Nigerian naira",
+      "currencySymbol": "₦",
+      "flagEmoji": "🇳🇬"
+    },
+    {
+      "code": "NU",
+      "name": "Niue",
+      "currencyCode": "NZD",
+      "currencyName": "New Zealand dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇳🇺"
+    },
+    {
+      "code": "NF",
+      "name": "Norfolk Island",
+      "currencyCode": "AUD",
+      "currencyName": "Australian dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇳🇫"
+    },
+    {
+      "code": "KP",
+      "name": "North Korea",
+      "currencyCode": "KPW",
+      "currencyName": "North Korean won",
+      "currencySymbol": "₩",
+      "flagEmoji": "🇰🇵"
+    },
+    {
+      "code": "MK",
+      "name": "North Macedonia",
+      "currencyCode": "MKD",
+      "currencyName": "denar",
+      "currencySymbol": "den",
+      "flagEmoji": "🇲🇰"
+    },
+    {
+      "code": "MP",
+      "name": "Northern Mariana Islands",
+      "currencyCode": "USD",
+      "currencyName": "United States dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇲🇵"
+    },
+    {
+      "code": "NO",
+      "name": "Norway",
+      "currencyCode": "NOK",
+      "currencyName": "Norwegian krone",
+      "currencySymbol": "kr",
+      "flagEmoji": "🇳🇴"
+    },
+    {
+      "code": "OM",
+      "name": "Oman",
+      "currencyCode": "OMR",
+      "currencyName": "Omani rial",
+      "currencySymbol": "ر.ع.",
+      "flagEmoji": "🇴🇲"
+    },
+    {
+      "code": "PK",
+      "name": "Pakistan",
+      "currencyCode": "PKR",
+      "currencyName": "Pakistani rupee",
+      "currencySymbol": "₨",
+      "flagEmoji": "🇵🇰"
+    },
+    {
+      "code": "PW",
+      "name": "Palau",
+      "currencyCode": "USD",
+      "currencyName": "United States dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇵🇼"
+    },
+    {
+      "code": "PS",
+      "name": "Palestine",
+      "currencyCode": "EGP",
+      "currencyName": "Egyptian pound",
+      "currencySymbol": "E£",
+      "flagEmoji": "🇵🇸"
+    },
+    {
+      "code": "PA",
+      "name": "Panama",
+      "currencyCode": "PAB",
+      "currencyName": "Panamanian balboa",
+      "currencySymbol": "B/.",
+      "flagEmoji": "🇵🇦"
+    },
+    {
+      "code": "PG",
+      "name": "Papua New Guinea",
+      "currencyCode": "PGK",
+      "currencyName": "Papua New Guinean kina",
+      "currencySymbol": "K",
+      "flagEmoji": "🇵🇬"
+    },
+    {
+      "code": "PY",
+      "name": "Paraguay",
+      "currencyCode": "PYG",
+      "currencyName": "Paraguayan guaraní",
+      "currencySymbol": "₲",
+      "flagEmoji": "🇵🇾"
+    },
+    {
+      "code": "PE",
+      "name": "Peru",
+      "currencyCode": "PEN",
+      "currencyName": "Peruvian sol",
+      "currencySymbol": "S/.",
+      "flagEmoji": "🇵🇪"
+    },
+    {
+      "code": "PH",
+      "name": "Philippines",
+      "currencyCode": "PHP",
+      "currencyName": "Philippine peso",
+      "currencySymbol": "₱",
+      "flagEmoji": "🇵🇭"
+    },
+    {
+      "code": "PN",
+      "name": "Pitcairn Islands",
+      "currencyCode": "NZD",
+      "currencyName": "New Zealand dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇵🇳"
+    },
+    {
+      "code": "PL",
+      "name": "Poland",
+      "currencyCode": "PLN",
+      "currencyName": "Polish złoty",
+      "currencySymbol": "zł",
+      "flagEmoji": "🇵🇱"
+    },
+    {
+      "code": "PT",
+      "name": "Portugal",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇵🇹"
+    },
+    {
+      "code": "PR",
+      "name": "Puerto Rico",
+      "currencyCode": "USD",
+      "currencyName": "United States dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇵🇷"
+    },
+    {
+      "code": "QA",
+      "name": "Qatar",
+      "currencyCode": "QAR",
+      "currencyName": "Qatari riyal",
+      "currencySymbol": "ر.ق",
+      "flagEmoji": "🇶🇦"
+    },
+    {
+      "code": "RO",
+      "name": "Romania",
+      "currencyCode": "RON",
+      "currencyName": "Romanian leu",
+      "currencySymbol": "lei",
+      "flagEmoji": "🇷🇴"
+    },
+    {
+      "code": "RU",
+      "name": "Russia",
+      "currencyCode": "RUB",
+      "currencyName": "Russian ruble",
+      "currencySymbol": "₽",
+      "flagEmoji": "🇷🇺"
+    },
+    {
+      "code": "RW",
+      "name": "Rwanda",
+      "currencyCode": "RWF",
+      "currencyName": "Rwandan franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇷🇼"
+    },
+    {
+      "code": "RE",
+      "name": "Réunion",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇷🇪"
+    },
+    {
+      "code": "BL",
+      "name": "Saint Barthélemy",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇧🇱"
+    },
+    {
+      "code": "SH",
+      "name": "Saint Helena, Ascension and Tristan da Cunha",
+      "currencyCode": "GBP",
+      "currencyName": "Pound sterling",
+      "currencySymbol": "£",
+      "flagEmoji": "🇸🇭"
+    },
+    {
+      "code": "KN",
+      "name": "Saint Kitts and Nevis",
+      "currencyCode": "XCD",
+      "currencyName": "Eastern Caribbean dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇰🇳"
+    },
+    {
+      "code": "LC",
+      "name": "Saint Lucia",
+      "currencyCode": "XCD",
+      "currencyName": "Eastern Caribbean dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇱🇨"
+    },
+    {
+      "code": "MF",
+      "name": "Saint Martin",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇲🇫"
+    },
+    {
+      "code": "PM",
+      "name": "Saint Pierre and Miquelon",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇵🇲"
+    },
+    {
+      "code": "VC",
+      "name": "Saint Vincent and the Grenadines",
+      "currencyCode": "XCD",
+      "currencyName": "Eastern Caribbean dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇻🇨"
+    },
+    {
+      "code": "WS",
+      "name": "Samoa",
+      "currencyCode": "WST",
+      "currencyName": "Samoan tālā",
+      "currencySymbol": "T",
+      "flagEmoji": "🇼🇸"
+    },
+    {
+      "code": "SM",
+      "name": "San Marino",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇸🇲"
+    },
+    {
+      "code": "SA",
+      "name": "Saudi Arabia",
+      "currencyCode": "SAR",
+      "currencyName": "Saudi riyal",
+      "currencySymbol": "ر.س",
+      "flagEmoji": "🇸🇦"
+    },
+    {
+      "code": "SN",
+      "name": "Senegal",
+      "currencyCode": "XOF",
+      "currencyName": "West African CFA franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇸🇳"
+    },
+    {
+      "code": "RS",
+      "name": "Serbia",
+      "currencyCode": "RSD",
+      "currencyName": "Serbian dinar",
+      "currencySymbol": "дин.",
+      "flagEmoji": "🇷🇸"
+    },
+    {
+      "code": "SC",
+      "name": "Seychelles",
+      "currencyCode": "SCR",
+      "currencyName": "Seychellois rupee",
+      "currencySymbol": "₨",
+      "flagEmoji": "🇸🇨"
+    },
+    {
+      "code": "SL",
+      "name": "Sierra Leone",
+      "currencyCode": "SLE",
+      "currencyName": "Sierra Leonean leone",
+      "currencySymbol": "Le",
+      "flagEmoji": "🇸🇱"
+    },
+    {
+      "code": "SG",
+      "name": "Singapore",
+      "currencyCode": "SGD",
+      "currencyName": "Singapore dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇸🇬"
+    },
+    {
+      "code": "SX",
+      "name": "Sint Maarten",
+      "currencyCode": "XCG",
+      "currencyName": "Caribbean guilder",
+      "currencySymbol": "Cg",
+      "flagEmoji": "🇸🇽"
+    },
+    {
+      "code": "SK",
+      "name": "Slovakia",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇸🇰"
+    },
+    {
+      "code": "SI",
+      "name": "Slovenia",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇸🇮"
+    },
+    {
+      "code": "SB",
+      "name": "Solomon Islands",
+      "currencyCode": "SBD",
+      "currencyName": "Solomon Islands dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇸🇧"
+    },
+    {
+      "code": "SO",
+      "name": "Somalia",
+      "currencyCode": "SOS",
+      "currencyName": "Somali shilling",
+      "currencySymbol": "Sh",
+      "flagEmoji": "🇸🇴"
+    },
+    {
+      "code": "ZA",
+      "name": "South Africa",
+      "currencyCode": "ZAR",
+      "currencyName": "South African rand",
+      "currencySymbol": "R",
+      "flagEmoji": "🇿🇦"
+    },
+    {
+      "code": "GS",
+      "name": "South Georgia",
+      "currencyCode": "SHP",
+      "currencyName": "Saint Helena pound",
+      "currencySymbol": "£",
+      "flagEmoji": "🇬🇸"
+    },
+    {
+      "code": "KR",
+      "name": "South Korea",
+      "currencyCode": "KRW",
+      "currencyName": "South Korean won",
+      "currencySymbol": "₩",
+      "flagEmoji": "🇰🇷"
+    },
+    {
+      "code": "SS",
+      "name": "South Sudan",
+      "currencyCode": "SSP",
+      "currencyName": "South Sudanese pound",
+      "currencySymbol": "£",
+      "flagEmoji": "🇸🇸"
+    },
+    {
+      "code": "ES",
+      "name": "Spain",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇪🇸"
+    },
+    {
+      "code": "LK",
+      "name": "Sri Lanka",
+      "currencyCode": "LKR",
+      "currencyName": "Sri Lankan rupee",
+      "currencySymbol": "Rs රු",
+      "flagEmoji": "🇱🇰"
+    },
+    {
+      "code": "SD",
+      "name": "Sudan",
+      "currencyCode": "SDG",
+      "currencyName": "Sudanese pound",
+      "currencySymbol": "PT",
+      "flagEmoji": "🇸🇩"
+    },
+    {
+      "code": "SR",
+      "name": "Suriname",
+      "currencyCode": "SRD",
+      "currencyName": "Surinamese dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇸🇷"
+    },
+    {
+      "code": "SJ",
+      "name": "Svalbard and Jan Mayen",
+      "currencyCode": "NOK",
+      "currencyName": "krone",
+      "currencySymbol": "kr",
+      "flagEmoji": "🇸🇯"
+    },
+    {
+      "code": "SE",
+      "name": "Sweden",
+      "currencyCode": "SEK",
+      "currencyName": "Swedish krona",
+      "currencySymbol": "kr",
+      "flagEmoji": "🇸🇪"
+    },
+    {
+      "code": "CH",
+      "name": "Switzerland",
+      "currencyCode": "CHF",
+      "currencyName": "Swiss franc",
+      "currencySymbol": "Fr.",
+      "flagEmoji": "🇨🇭"
+    },
+    {
+      "code": "SY",
+      "name": "Syria",
+      "currencyCode": "SYP",
+      "currencyName": "Syrian pound",
+      "currencySymbol": "£",
+      "flagEmoji": "🇸🇾"
+    },
+    {
+      "code": "ST",
+      "name": "São Tomé and Príncipe",
+      "currencyCode": "STN",
+      "currencyName": "São Tomé and Príncipe dobra",
+      "currencySymbol": "Db",
+      "flagEmoji": "🇸🇹"
+    },
+    {
+      "code": "TW",
+      "name": "Taiwan",
+      "currencyCode": "TWD",
+      "currencyName": "New Taiwan dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇹🇼"
+    },
+    {
+      "code": "TJ",
+      "name": "Tajikistan",
+      "currencyCode": "TJS",
+      "currencyName": "Tajikistani somoni",
+      "currencySymbol": "ЅМ",
+      "flagEmoji": "🇹🇯"
+    },
+    {
+      "code": "TZ",
+      "name": "Tanzania",
+      "currencyCode": "TZS",
+      "currencyName": "Tanzanian shilling",
+      "currencySymbol": "Sh",
+      "flagEmoji": "🇹🇿"
+    },
+    {
+      "code": "TH",
+      "name": "Thailand",
+      "currencyCode": "THB",
+      "currencyName": "Thai baht",
+      "currencySymbol": "฿",
+      "flagEmoji": "🇹🇭"
+    },
+    {
+      "code": "TL",
+      "name": "Timor-Leste",
+      "currencyCode": "USD",
+      "currencyName": "United States dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇹🇱"
+    },
+    {
+      "code": "TG",
+      "name": "Togo",
+      "currencyCode": "XOF",
+      "currencyName": "West African CFA franc",
+      "currencySymbol": "Fr",
+      "flagEmoji": "🇹🇬"
+    },
+    {
+      "code": "TK",
+      "name": "Tokelau",
+      "currencyCode": "NZD",
+      "currencyName": "New Zealand dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇹🇰"
+    },
+    {
+      "code": "TO",
+      "name": "Tonga",
+      "currencyCode": "TOP",
+      "currencyName": "Tongan paʻanga",
+      "currencySymbol": "T$",
+      "flagEmoji": "🇹🇴"
+    },
+    {
+      "code": "TT",
+      "name": "Trinidad and Tobago",
+      "currencyCode": "TTD",
+      "currencyName": "Trinidad and Tobago dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇹🇹"
+    },
+    {
+      "code": "TN",
+      "name": "Tunisia",
+      "currencyCode": "TND",
+      "currencyName": "Tunisian dinar",
+      "currencySymbol": "د.ت",
+      "flagEmoji": "🇹🇳"
+    },
+    {
+      "code": "TM",
+      "name": "Turkmenistan",
+      "currencyCode": "TMT",
+      "currencyName": "Turkmenistan manat",
+      "currencySymbol": "m",
+      "flagEmoji": "🇹🇲"
+    },
+    {
+      "code": "TC",
+      "name": "Turks and Caicos Islands",
+      "currencyCode": "USD",
+      "currencyName": "United States dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇹🇨"
+    },
+    {
+      "code": "TV",
+      "name": "Tuvalu",
+      "currencyCode": "AUD",
+      "currencyName": "Australian dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇹🇻"
+    },
+    {
+      "code": "TR",
+      "name": "Türkiye",
+      "currencyCode": "TRY",
+      "currencyName": "Turkish lira",
+      "currencySymbol": "₺",
+      "flagEmoji": "🇹🇷"
+    },
+    {
+      "code": "UG",
+      "name": "Uganda",
+      "currencyCode": "UGX",
+      "currencyName": "Ugandan shilling",
+      "currencySymbol": "Sh",
+      "flagEmoji": "🇺🇬"
+    },
+    {
+      "code": "UA",
+      "name": "Ukraine",
+      "currencyCode": "UAH",
+      "currencyName": "Ukrainian hryvnia",
+      "currencySymbol": "₴",
+      "flagEmoji": "🇺🇦"
+    },
+    {
+      "code": "AE",
+      "name": "United Arab Emirates",
+      "currencyCode": "AED",
+      "currencyName": "United Arab Emirates dirham",
+      "currencySymbol": "د.إ",
+      "flagEmoji": "🇦🇪"
+    },
+    {
+      "code": "GB",
+      "name": "United Kingdom",
+      "currencyCode": "GBP",
+      "currencyName": "British pound",
+      "currencySymbol": "£",
+      "flagEmoji": "🇬🇧"
+    },
+    {
+      "code": "US",
+      "name": "United States",
+      "currencyCode": "USD",
+      "currencyName": "United States dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇺🇸"
+    },
+    {
+      "code": "UM",
+      "name": "United States Minor Outlying Islands",
+      "currencyCode": "USD",
+      "currencyName": "United States dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇺🇲"
+    },
+    {
+      "code": "VI",
+      "name": "United States Virgin Islands",
+      "currencyCode": "USD",
+      "currencyName": "United States dollar",
+      "currencySymbol": "$",
+      "flagEmoji": "🇻🇮"
+    },
+    {
+      "code": "UY",
+      "name": "Uruguay",
+      "currencyCode": "UYU",
+      "currencyName": "Uruguayan peso",
+      "currencySymbol": "$",
+      "flagEmoji": "🇺🇾"
+    },
+    {
+      "code": "UZ",
+      "name": "Uzbekistan",
+      "currencyCode": "UZS",
+      "currencyName": "Uzbekistani soʻm",
+      "currencySymbol": "so'm",
+      "flagEmoji": "🇺🇿"
+    },
+    {
+      "code": "VU",
+      "name": "Vanuatu",
+      "currencyCode": "VUV",
+      "currencyName": "Vanuatu vatu",
+      "currencySymbol": "Vt",
+      "flagEmoji": "🇻🇺"
+    },
+    {
+      "code": "VA",
+      "name": "Vatican City",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇻🇦"
+    },
+    {
+      "code": "VE",
+      "name": "Venezuela",
+      "currencyCode": "VES",
+      "currencyName": "Venezuelan bolívar soberano",
+      "currencySymbol": "Bs.S.",
+      "flagEmoji": "🇻🇪"
+    },
+    {
+      "code": "VN",
+      "name": "Vietnam",
+      "currencyCode": "VND",
+      "currencyName": "Vietnamese đồng",
+      "currencySymbol": "₫",
+      "flagEmoji": "🇻🇳"
+    },
+    {
+      "code": "WF",
+      "name": "Wallis and Futuna",
+      "currencyCode": "XPF",
+      "currencyName": "CFP franc",
+      "currencySymbol": "₣",
+      "flagEmoji": "🇼🇫"
+    },
+    {
+      "code": "EH",
+      "name": "Western Sahara",
+      "currencyCode": "DZD",
+      "currencyName": "Algerian dinar",
+      "currencySymbol": "دج",
+      "flagEmoji": "🇪🇭"
+    },
+    {
+      "code": "YE",
+      "name": "Yemen",
+      "currencyCode": "YER",
+      "currencyName": "Yemeni rial",
+      "currencySymbol": "﷼",
+      "flagEmoji": "🇾🇪"
+    },
+    {
+      "code": "ZM",
+      "name": "Zambia",
+      "currencyCode": "ZMW",
+      "currencyName": "Zambian kwacha",
+      "currencySymbol": "ZK",
+      "flagEmoji": "🇿🇲"
+    },
+    {
+      "code": "ZW",
+      "name": "Zimbabwe",
+      "currencyCode": "BWP",
+      "currencyName": "Botswana pula",
+      "currencySymbol": "P",
+      "flagEmoji": "🇿🇼"
+    },
+    {
+      "code": "AX",
+      "name": "Åland Islands",
+      "currencyCode": "EUR",
+      "currencyName": "Euro",
+      "currencySymbol": "€",
+      "flagEmoji": "🇦🇽"
+    }
+  ],
+  "usdRates": {
+    "USD": 1.0,
+    "AED": 3.6725,
+    "AFN": 66.73904,
+    "ALL": 83.391779,
+    "AMD": 358.699259,
+    "ANG": 1.79,
+    "AOA": 925.505402,
+    "ARS": 1617.6793,
+    "AUD": 1.553516,
+    "AWG": 1.79,
+    "AZN": 1.69773,
+    "BAM": 1.825508,
+    "BBD": 2.0,
+    "BDT": 124.608351,
+    "BGN": 1.825508,
+    "BHD": 0.376,
+    "BIF": 3011.717053,
+    "BMD": 1.0,
+    "BND": 1.301929,
+    "BOB": 11.802493,
+    "BRL": 5.727361,
+    "BSD": 1.0,
+    "BTN": 92.385172,
+    "BWP": 14.551413,
+    "BYN": 3.029591,
+    "BZD": 2.0,
+    "CAD": 1.443746,
+    "CDF": 2288.476393,
+    "CHF": 0.868161,
+    "CLF": 0.02567,
+    "CLP": 1014.662571,
+    "CNH": 6.711002,
+    "CNY": 6.713024,
+    "COP": 3457.213285,
+    "CRC": 441.521515,
+    "CUP": 24.0,
+    "CVE": 102.917772,
+    "CZK": 22.860732,
+    "DJF": 177.721,
+    "DKK": 6.979619,
+    "DOP": 61.569919,
+    "DZD": 139.866253,
+    "EGP": 54.156937,
+    "ERN": 15.0,
+    "ETB": 162.15014,
+    "EUR": 0.93337,
+    "FJD": 2.335106,
+    "FKP": 0.782527,
+    "FOK": 6.979616,
+    "GBP": 0.782496,
+    "GEL": 2.587444,
+    "GGP": 0.782527,
+    "GHS": 12.020953,
+    "GIP": 0.782527,
+    "GMD": 74.797648,
+    "GNF": 8906.686252,
+    "GTQ": 7.639899,
+    "GYD": 209.596729,
+    "HKD": 7.834258,
+    "HNL": 26.82289,
+    "HRK": 7.032458,
+    "HTG": 131.119114,
+    "HUF": 341.344803,
+    "IDR": 18456.351461,
+    "ILS": 3.339035,
+    "IMP": 0.782527,
+    "INR": 92.390491,
+    "IQD": 1513.893681,
+    "IRR": 1906104.247659,
+    "ISK": 127.307942,
+    "JEP": 0.782527,
+    "JMD": 158.590703,
+    "JOD": 0.709,
+    "JPY": 161.557492,
+    "KES": 130.319476,
+    "KGS": 87.468197,
+    "KHR": 4073.636224,
+    "KID": 1.553486,
+    "KMF": 459.186728,
+    "KRW": 1342.947997,
+    "KWD": 0.311829,
+    "KYD": 0.833333,
+    "KZT": 463.573223,
+    "LAK": 22484.195652,
+    "LBP": 89500.0,
+    "LKR": 332.997353,
+    "LRD": 161.368131,
+    "LSL": 17.684662,
+    "LYD": 6.534446,
+    "MAD": 10.322364,
+    "MDL": 18.631235,
+    "MGA": 4613.926713,
+    "MKD": 57.432054,
+    "MMK": 2094.805041,
+    "MNT": 3617.522313,
+    "MOP": 8.069655,
+    "MRU": 40.996638,
+    "MUR": 47.09624,
+    "MVR": 15.420542,
+    "MWK": 1740.745835,
+    "MXN": 19.909339,
+    "MYR": 4.182155,
+    "MZN": 63.780513,
+    "NAD": 17.684662,
+    "NGN": 1386.327847,
+    "NIO": 36.731555,
+    "NOK": 10.030491,
+    "NPR": 147.816275,
+    "NZD": 1.872081,
+    "OMR": 0.384497,
+    "PAB": 1.0,
+    "PEN": 3.470079,
+    "PGK": 4.51295,
+    "PHP": 64.182368,
+    "PKR": 276.514956,
+    "PLN": 4.153996,
+    "PYG": 6245.668543,
+    "QAR": 3.64,
+    "RON": 4.996107,
+    "RSD": 109.957383,
+    "RUB": 83.315541,
+    "RWF": 1481.458273,
+    "SAR": 3.75,
+    "SBD": 8.114663,
+    "SCR": 14.392161,
+    "SDG": 511.707276,
+    "SEK": 10.558634,
+    "SGD": 1.301914,
+    "SHP": 0.782527,
+    "SLE": 22.98233,
+    "SLL": 22982.330157,
+    "SOS": 571.194747,
+    "SRD": 37.515308,
+    "SSP": 6178.707465,
+    "STN": 22.867505,
+    "SYP": 121.43604,
+    "SZL": 17.684662,
+    "THB": 34.05611,
+    "TJS": 9.274853,
+    "TMT": 3.500024,
+    "TND": 3.119947,
+    "TOP": 2.44129,
+    "TRY": 51.387427,
+    "TTD": 6.756319,
+    "TVD": 1.553486,
+    "TWD": 33.085371,
+    "TZS": 2744.548075,
+    "UAH": 45.296007,
+    "UGX": 4177.029369,
+    "UYU": 41.670965,
+    "UZS": 12223.073285,
+    "VES": 940.7704,
+    "VND": 26071.966311,
+    "VUV": 123.13929,
+    "WST": 2.832602,
+    "XAF": 612.24897,
+    "XCD": 2.7,
+    "XCG": 1.79,
+    "XDR": 0.753113,
+    "XOF": 612.24897,
+    "XPF": 111.380615,
+    "YER": 236.0478,
+    "ZAR": 17.684706,
+    "ZMW": 21.872121,
+    "ZWG": 26.3704,
+    "ZWL": 26.3704
+  }
+}

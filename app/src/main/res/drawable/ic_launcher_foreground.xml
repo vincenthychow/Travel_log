@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Polaroid card frame -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#EAE0CD"
+        android:strokeWidth="1.5"
+        android:pathData="M31,26 L77,26 Q81,26 81,30 L81,78 Q81,82 77,82 L31,82 Q27,82 27,78 L27,30 Q27,26 31,26 Z" />
+    <!-- Vibrant Sunset Sky inside Polaroid -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M32,31 L76,31 L76,66 L32,66 Z" />
+    <!-- Sunburst Sun & Horizon -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M54,39 A9,9 0 1,0 54,57 A9,9 0 1,0 54,39 Z" />
+    <path
+        android:fillColor="#E11D48"
+        android:pathData="M32,57 L48,47 L61,58 L76,50 L76,66 L32,66 Z" />
+</vector>
