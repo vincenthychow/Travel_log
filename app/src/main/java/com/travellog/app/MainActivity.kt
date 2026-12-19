@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -28,6 +29,8 @@ import com.travellog.app.data.local.AppSettings
 import com.travellog.app.data.local.ExpenseEntity
 import com.travellog.app.data.local.TripWithCountries
 import com.travellog.app.domain.CurrencyConverter
+import com.travellog.app.domain.TimezoneClock
+import com.travellog.app.domain.TripExpenseFilter
 import com.travellog.app.ui.day.DayJournalScreen
 import com.travellog.app.ui.expense.QuickExpenseSheet
 import com.travellog.app.ui.home.HomeScreen
@@ -35,9 +38,12 @@ import com.travellog.app.ui.settings.SettingsScreen
 import com.travellog.app.ui.theme.TravelLogTheme
 import com.travellog.app.ui.trip.CreateEditTripScreen
 import com.travellog.app.ui.trip.TripDetailScreen
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private var todayDate by mutableStateOf(TimezoneClock.todayLocalDate())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -50,9 +56,19 @@ class MainActivity : ComponentActivity() {
             TravelLogTheme(themeMode = settings.themeMode) {
                 TravelLogRoot(
                     container = container,
-                    settings = settings
+                    settings = settings,
+                    today = todayDate
                 )
             }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        todayDate = TimezoneClock.todayLocalDate()
+        val container = (application as TravelLogApp).container
+        lifecycleScope.launch(Dispatchers.IO) {
+            container.currencyRepository.refreshOnAppOpen()
         }
     }
 }
@@ -66,7 +82,8 @@ private data class ExpenseSheetRequest(
 @Composable
 private fun TravelLogRoot(
     container: AppContainer,
-    settings: AppSettings
+    settings: AppSettings,
+    today: String
 ) {
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
@@ -101,12 +118,15 @@ private fun TravelLogRoot(
                         allExpenses = allExpenses,
                         homeCurrencyCode = settings.homeCurrencyCode,
                         usdRates = usdRates,
+                        today = today,
                         mediaRepository = container.mediaRepository,
                         onNewTrip = { navController.navigate("trip_editor/-1") },
                         onOpenTrip = { tripId -> navController.navigate("trip_detail/$tripId") },
                         onOpenDay = { tripId, date -> navController.navigate("day_journal/$tripId/$date") },
                         onQuickLogExpense = { trip ->
-                            expenseSheetReq = ExpenseSheetRequest(trip = trip)
+                            if (TripExpenseFilter.canInputExpense(trip.trip.startDate, trip.trip.endDate, today)) {
+                                expenseSheetReq = ExpenseSheetRequest(trip = trip)
+                            }
                         },
                         onOpenSettings = { navController.navigate("settings") }
                     )
@@ -127,7 +147,7 @@ private fun TravelLogRoot(
                         allCountries = allCountries,
                         settings = settings,
                         calendarSyncManager = container.calendarSyncManager,
-                        onSave = { existingId, name, startDate, endDate, codes, syncCal, calId ->
+                        onSave = { existingId, name, startDate, endDate, codes, syncCal, calId, dayCountries ->
                             scope.launch {
                                 val savedId = container.tripRepository.saveTrip(
                                     existingId = existingId,
@@ -136,7 +156,8 @@ private fun TravelLogRoot(
                                     endDate = endDate,
                                     countryCodes = codes,
                                     syncToCalendar = syncCal,
-                                    calendarId = calId
+                                    calendarId = calId,
+                                    dayCountryCodes = dayCountries
                                 )
                                 navController.popBackStack()
                                 if (existingId == null) {
@@ -164,6 +185,7 @@ private fun TravelLogRoot(
                             expenses = tripExpenses,
                             homeCurrencyCode = settings.homeCurrencyCode,
                             usdRates = usdRates,
+                            today = today,
                             mediaRepository = container.mediaRepository,
                             onBack = { navController.popBackStack() },
                             onEditTrip = { navController.navigate("trip_editor/$tripId") },
@@ -177,7 +199,14 @@ private fun TravelLogRoot(
                                 navController.navigate("day_journal/$tripId/$date")
                             },
                             onQuickAddExpense = {
-                                expenseSheetReq = ExpenseSheetRequest(trip = tripWithCountries)
+                                if (TripExpenseFilter.canInputExpense(
+                                        tripWithCountries.trip.startDate,
+                                        tripWithCountries.trip.endDate,
+                                        today
+                                    )
+                                ) {
+                                    expenseSheetReq = ExpenseSheetRequest(trip = tripWithCountries)
+                                }
                             }
                         )
                     }
@@ -204,6 +233,7 @@ private fun TravelLogRoot(
                             dayExpenses = dayExpenses,
                             homeCurrencyCode = settings.homeCurrencyCode,
                             usdRates = usdRates,
+                            today = today,
                             mediaRepository = container.mediaRepository,
                             onBack = { navController.popBackStack() },
                             onNavigateToDay = { nextDate ->
@@ -211,18 +241,37 @@ private fun TravelLogRoot(
                                     popUpTo("day_journal/$tripId/$localDate") { inclusive = true }
                                 }
                             },
+                            onUpdateDayCountries = { codes ->
+                                scope.launch {
+                                    container.tripRepository.updateDayCountries(tripId, localDate, codes)
+                                }
+                            },
                             onAddExpense = {
-                                expenseSheetReq = ExpenseSheetRequest(
-                                    trip = tripWithCountries,
-                                    initialLocalDate = localDate
-                                )
+                                if (TripExpenseFilter.canInputExpense(
+                                        tripWithCountries.trip.startDate,
+                                        tripWithCountries.trip.endDate,
+                                        today
+                                    )
+                                ) {
+                                    expenseSheetReq = ExpenseSheetRequest(
+                                        trip = tripWithCountries,
+                                        initialLocalDate = localDate
+                                    )
+                                }
                             },
                             onEditExpense = { exp ->
-                                expenseSheetReq = ExpenseSheetRequest(
-                                    trip = tripWithCountries,
-                                    initialLocalDate = localDate,
-                                    existingExpense = exp
-                                )
+                                if (TripExpenseFilter.canInputExpense(
+                                        tripWithCountries.trip.startDate,
+                                        tripWithCountries.trip.endDate,
+                                        today
+                                    )
+                                ) {
+                                    expenseSheetReq = ExpenseSheetRequest(
+                                        trip = tripWithCountries,
+                                        initialLocalDate = localDate,
+                                        existingExpense = exp
+                                    )
+                                }
                             }
                         )
                     }
@@ -256,22 +305,29 @@ private fun TravelLogRoot(
             trip = req.trip,
             homeCurrencyCode = settings.homeCurrencyCode,
             usdRates = usdRates,
+            today = today,
             initialLocalDate = req.initialLocalDate,
             existingExpense = req.existingExpense,
             onSave = { existingId, amount, currencyCode, purpose, category, ts ->
                 scope.launch {
-                    container.expenseRepository.saveExpense(
-                        existingId = existingId,
-                        tripId = req.trip.trip.id,
-                        amount = amount,
-                        currencyCode = currencyCode,
-                        purpose = purpose,
-                        category = category,
-                        frozenTimestamp = ts
-                    )
+                    val saveResult = runCatching {
+                        container.expenseRepository.saveExpense(
+                            existingId = existingId,
+                            tripId = req.trip.trip.id,
+                            amount = amount,
+                            currencyCode = currencyCode,
+                            purpose = purpose,
+                            category = category,
+                            frozenTimestamp = ts
+                        )
+                    }
                     expenseSheetReq = null
-                    val formatted = CurrencyConverter.formatAmount(amount, currencyCode)
-                    snackbarHostState.showSnackbar("Stamped · $formatted")
+                    saveResult.onSuccess {
+                        val formatted = CurrencyConverter.formatAmount(amount, currencyCode)
+                        snackbarHostState.showSnackbar("Stamped · $formatted")
+                    }.onFailure { err ->
+                        snackbarHostState.showSnackbar(err.message ?: "Unable to save expense")
+                    }
                 }
             },
             onDelete = { id ->

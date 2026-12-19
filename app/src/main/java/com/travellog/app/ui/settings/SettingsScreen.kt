@@ -174,6 +174,12 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.labelSmall,
                         color = p.inkMuted
                     )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Currency list and exchange rates update automatically each time the app opens. New rates apply only to newly logged expenses and never alter previous days.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = p.inkMuted
+                    )
 
                     if (refreshStatusMsg != null) {
                         Spacer(modifier = Modifier.height(6.dp))

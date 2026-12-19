@@ -75,7 +75,6 @@ class TravelLogApp : Application(), ImageLoaderFactory {
 
         appScope.launch {
             container.currencyRepository.ensureSeeded()
-            container.currencyRepository.refreshIfStale()
         }
     }
 

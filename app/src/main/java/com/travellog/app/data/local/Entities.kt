@@ -55,6 +55,26 @@ data class TripCountryEntity(
 )
 
 @Entity(
+    tableName = "trip_day_countries",
+    primaryKeys = ["tripId", "localDate", "countryCode"],
+    foreignKeys = [
+        ForeignKey(
+            entity = TripEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["tripId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("tripId"), Index(value = ["tripId", "localDate"]), Index("countryCode")]
+)
+data class TripDayCountryEntity(
+    val tripId: Long,
+    val localDate: String,
+    val countryCode: String,
+    val sortOrder: Int
+)
+
+@Entity(
     tableName = "expenses",
     foreignKeys = [
         ForeignKey(
@@ -135,11 +155,41 @@ data class TripWithCountries(
         parentColumn = "id",
         entityColumn = "tripId"
     )
-    val countryLinks: List<TripCountryEntity>
+    val countryLinks: List<TripCountryEntity>,
+    @Relation(
+        parentColumn = "id",
+        entityColumn = "tripId"
+    )
+    val dayCountryLinks: List<TripDayCountryEntity> = emptyList()
 ) {
     val orderedCountries: List<CountryEntity>
         get() {
             val orderMap = countryLinks.associate { it.countryCode to it.sortOrder }
             return countries.sortedBy { orderMap[it.code] ?: Int.MAX_VALUE }
+        }
+
+    fun countriesForDay(localDate: String): List<CountryEntity> {
+        val byCode = countries.associateBy { it.code }
+        return dayCountryLinks
+            .filter { it.localDate == localDate }
+            .sortedBy { it.sortOrder }
+            .mapNotNull { byCode[it.countryCode] }
+    }
+
+    fun effectiveCountriesForDay(localDate: String): List<CountryEntity> {
+        val dayList = countriesForDay(localDate)
+        return if (dayList.isNotEmpty()) dayList else orderedCountries
+    }
+
+    val dayCountryCodesMap: Map<String, List<String>>
+        get() {
+            val validCodes = countries.map { it.code }.toSet()
+            return dayCountryLinks
+                .filter { it.countryCode in validCodes }
+                .groupBy { it.localDate }
+                .mapValues { (_, links) ->
+                    links.sortedBy { it.sortOrder }.map { it.countryCode }.distinct()
+                }
+                .filterValues { it.isNotEmpty() }
         }
 }

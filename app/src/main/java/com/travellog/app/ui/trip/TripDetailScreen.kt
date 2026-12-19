@@ -87,6 +87,7 @@ fun TripDetailScreen(
     expenses: List<ExpenseEntity>,
     homeCurrencyCode: String,
     usdRates: Map<String, Double>,
+    today: String = TimezoneClock.todayLocalDate(),
     mediaRepository: MediaRepository,
     onBack: () -> Unit,
     onEditTrip: () -> Unit,
@@ -99,7 +100,9 @@ fun TripDetailScreen(
     val days = remember(trip.startDate, trip.endDate) {
         TimezoneClock.tripDaysBetween(trip.startDate, trip.endDate)
     }
-    val today = remember { TimezoneClock.todayLocalDate() }
+    val canInputExpense = remember(trip.startDate, trip.endDate, today) {
+        TripExpenseFilter.canInputExpense(trip.startDate, trip.endDate, today)
+    }
 
     var summaryExpanded by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -173,14 +176,16 @@ fun TripDetailScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onQuickAddExpense,
-                containerColor = p.terracotta,
-                contentColor = Color.White,
-                shape = RoundedCornerShape(50),
-                icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                text = { Text("Expense") }
-            )
+            if (canInputExpense) {
+                ExtendedFloatingActionButton(
+                    onClick = onQuickAddExpense,
+                    containerColor = p.terracotta,
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(50),
+                    icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+                    text = { Text("Expense") }
+                )
+            }
         }
     ) { padding ->
         LazyColumn(
@@ -432,6 +437,7 @@ fun TripDetailScreen(
                 val dayNum = idx + 1
                 val dayExpenses = expensesByDay[dayIso].orEmpty()
                 val dayMedia = mediaByDay[dayIso].orEmpty()
+                val dayCountries = tripWithCountries.countriesForDay(dayIso)
                 val dayTotalHome = sumInHome(dayExpenses, homeCurrencyCode, usdRates)
 
                 BoardingPassCard(onClick = { onOpenDay(dayIso) }) {
@@ -464,6 +470,14 @@ fun TripDetailScreen(
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                 color = p.inkPrimary
                             )
+                            if (dayCountries.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Text(
+                                    text = dayCountries.joinToString(" · ") { "${it.flagEmoji} ${it.name}" },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = p.terracotta
+                                )
+                            }
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = if (dayExpenses.isEmpty()) "No expenses"

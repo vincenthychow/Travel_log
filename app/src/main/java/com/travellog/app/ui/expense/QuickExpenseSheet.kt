@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -48,6 +49,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +71,7 @@ import com.travellog.app.domain.CountryCurrencyInfo
 import com.travellog.app.domain.CurrencyConverter
 import com.travellog.app.domain.FrozenTimestamp
 import com.travellog.app.domain.TimezoneClock
+import com.travellog.app.domain.TripExpenseFilter
 import com.travellog.app.ui.components.categoryVisual
 import com.travellog.app.ui.theme.FrauncesFamily
 import com.travellog.app.ui.theme.LocalTravelPalette
@@ -84,6 +87,7 @@ fun QuickExpenseSheet(
     trip: TripWithCountries,
     homeCurrencyCode: String,
     usdRates: Map<String, Double>,
+    today: String = TimezoneClock.todayLocalDate(),
     initialLocalDate: String? = null,
     existingExpense: ExpenseEntity? = null,
     onSave: (
@@ -100,41 +104,6 @@ fun QuickExpenseSheet(
     val p = LocalTravelPalette.current
     val haptics = LocalHapticFeedback.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    val currencyOptions = remember(trip) {
-        CurrencyConverter.distinctCurrencyOptions(
-            trip.orderedCountries.map {
-                CountryCurrencyInfo(
-                    countryCode = it.code,
-                    countryName = it.name,
-                    currencyCode = it.currencyCode,
-                    currencyName = it.currencyName,
-                    currencySymbol = it.currencySymbol,
-                    flagEmoji = it.flagEmoji
-                )
-            }
-        )
-    }
-
-    var amountText by remember(existingExpense) {
-        mutableStateOf(
-            existingExpense?.amount?.let {
-                if (it % 1.0 == 0.0) it.toLong().toString() else it.toString()
-            } ?: ""
-        )
-    }
-    var selectedCurrency by remember(existingExpense, trip) {
-        mutableStateOf(
-            existingExpense?.currencyCode
-                ?: trip.trip.lastUsedCurrencyCode?.takeIf { code ->
-                    currencyOptions.any { it.currencyCode == code }
-                }
-                ?: currencyOptions.firstOrNull()?.currencyCode
-                ?: homeCurrencyCode
-        )
-    }
-    var purpose by remember(existingExpense) { mutableStateOf(existingExpense?.purpose ?: "") }
-    var selectedCategory by remember(existingExpense) { mutableStateOf(existingExpense?.category) }
 
     var frozenTs by remember(existingExpense, initialLocalDate) {
         val now = TimezoneClock.captureNow()
@@ -154,15 +123,87 @@ fun QuickExpenseSheet(
         )
     }
 
+    val dayCountries = remember(trip, frozenTs.localDate) {
+        trip.countriesForDay(frozenTs.localDate)
+    }
+    val currencyOptions = remember(trip, frozenTs.localDate) {
+        val tripInfos = trip.orderedCountries.map {
+            CountryCurrencyInfo(
+                countryCode = it.code,
+                countryName = it.name,
+                currencyCode = it.currencyCode,
+                currencyName = it.currencyName,
+                currencySymbol = it.currencySymbol,
+                flagEmoji = it.flagEmoji
+            )
+        }
+        val dayInfos = dayCountries.map {
+            CountryCurrencyInfo(
+                countryCode = it.code,
+                countryName = it.name,
+                currencyCode = it.currencyCode,
+                currencyName = it.currencyName,
+                currencySymbol = it.currencySymbol,
+                flagEmoji = it.flagEmoji
+            )
+        }
+        CurrencyConverter.currencyOptionsForDay(tripInfos, dayInfos)
+    }
+
+    var amountText by remember(existingExpense) {
+        mutableStateOf(
+            existingExpense?.amount?.let {
+                if (it % 1.0 == 0.0) it.toLong().toString() else it.toString()
+            } ?: ""
+        )
+    }
+    var selectedCurrency by remember(existingExpense, trip, initialLocalDate) {
+        mutableStateOf(
+            when {
+                existingExpense != null && currencyOptions.any { it.currencyCode == existingExpense.currencyCode } ->
+                    existingExpense.currencyCode
+                currencyOptions.size == 1 ->
+                    currencyOptions.first().currencyCode
+                else ->
+                    trip.trip.lastUsedCurrencyCode?.takeIf { code ->
+                        currencyOptions.any { it.currencyCode == code }
+                    }
+                        ?: currencyOptions.firstOrNull()?.currencyCode
+                        ?: homeCurrencyCode
+            }
+        )
+    }
+    LaunchedEffect(currencyOptions) {
+        if (currencyOptions.size == 1) {
+            selectedCurrency = currencyOptions.first().currencyCode
+        } else if (currencyOptions.isNotEmpty() && currencyOptions.none { it.currencyCode == selectedCurrency }) {
+            selectedCurrency = trip.trip.lastUsedCurrencyCode?.takeIf { code ->
+                currencyOptions.any { it.currencyCode == code }
+            } ?: currencyOptions.first().currencyCode
+        }
+    }
+
+    var purpose by remember(existingExpense) { mutableStateOf(existingExpense?.purpose ?: "") }
+    var selectedCategory by remember(existingExpense) { mutableStateOf(existingExpense?.category) }
+
     var currencyDropdownExpanded by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
 
     val parsedAmount = amountText.toDoubleOrNull()
-    val convertedPreview = remember(parsedAmount, selectedCurrency, homeCurrencyCode, usdRates) {
-        if (parsedAmount == null || parsedAmount <= 0.0) null
-        else CurrencyConverter.convert(parsedAmount, selectedCurrency, homeCurrencyCode, usdRates)
+    val convertedPreview = remember(parsedAmount, selectedCurrency, homeCurrencyCode, usdRates, existingExpense) {
+        if (parsedAmount == null || parsedAmount <= 0.0) {
+            null
+        } else if (
+            existingExpense != null &&
+            existingExpense.currencyCode.equals(selectedCurrency, ignoreCase = true) &&
+            existingExpense.homeCurrencyCode.equals(homeCurrencyCode, ignoreCase = true)
+        ) {
+            parsedAmount * existingExpense.rateToHomeCurrency
+        } else {
+            CurrencyConverter.convert(parsedAmount, selectedCurrency, homeCurrencyCode, usdRates)
+        }
     }
 
     ModalBottomSheet(
@@ -189,7 +230,11 @@ fun QuickExpenseSheet(
                         color = p.inkPrimary
                     )
                     Text(
-                        text = trip.trip.name,
+                        text = if (dayCountries.isNotEmpty()) {
+                            "${trip.trip.name} · ${dayCountries.joinToString(", ") { "${it.flagEmoji} ${it.name}" }}"
+                        } else {
+                            trip.trip.name
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = p.inkMuted
                     )
@@ -437,6 +482,14 @@ fun QuickExpenseSheet(
 
             Button(
                 onClick = {
+                    if (!TripExpenseFilter.canInputExpense(trip.trip.startDate, trip.trip.endDate, today)) {
+                        errorText = "Expenses can only be logged during active trip dates (${trip.trip.startDate} to ${trip.trip.endDate})."
+                        return@Button
+                    }
+                    if (!TripExpenseFilter.isDateWithinTrip(frozenTs.localDate, trip.trip.startDate, trip.trip.endDate)) {
+                        errorText = "Selected date must be within trip dates (${trip.trip.startDate} to ${trip.trip.endDate})."
+                        return@Button
+                    }
                     val amt = amountText.toDoubleOrNull()
                     if (amt == null || amt <= 0.0) {
                         errorText = "Please enter an amount greater than 0."
@@ -477,7 +530,27 @@ fun QuickExpenseSheet(
         val initialMillis = runCatching {
             LocalDate.parse(frozenTs.localDate).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         }.getOrNull()
-        val dpState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        val tripStartMillis = runCatching {
+            LocalDate.parse(trip.trip.startDate).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        }.getOrNull()
+        val tripEndMillis = runCatching {
+            LocalDate.parse(trip.trip.endDate).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        }.getOrNull()
+        val dpState = rememberDatePickerState(
+            initialSelectedDateMillis = initialMillis,
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                    val dateStr = Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate().toString()
+                    return TripExpenseFilter.isDateWithinTrip(dateStr, trip.trip.startDate, trip.trip.endDate)
+                }
+
+                override fun isSelectableYear(year: Int): Boolean {
+                    val startYear = tripStartMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).year }
+                    val endYear = tripEndMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).year }
+                    return (startYear == null || year >= startYear) && (endYear == null || year <= endYear)
+                }
+            }
+        )
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {

@@ -3,6 +3,7 @@ package com.travellog.app
 import com.travellog.app.data.local.ExpenseEntity
 import com.travellog.app.domain.TripExpenseFilter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -138,5 +139,56 @@ class TripExpenseFilterTest {
         val stillUnlinked = afterNewTrip.first { it.id == 3L }
         assertNull(stillUnlinked.tripId)
         assertTrue(TripExpenseFilter.outsideRange(listOf(stillUnlinked), "2026-11-10", "2026-11-13").size == 1)
+    }
+
+    @Test
+    fun canInputExpenseAllowsOnlyActiveTripDatesInclusive() {
+        val start = "2026-12-20"
+        val end = "2026-12-25"
+
+        assertFalse(TripExpenseFilter.canInputExpense(start, end, today = "2026-12-19"))
+        assertTrue(TripExpenseFilter.canInputExpense(start, end, today = "2026-12-20"))
+        assertTrue(TripExpenseFilter.canInputExpense(start, end, today = "2026-12-22"))
+        assertTrue(TripExpenseFilter.canInputExpense(start, end, today = "2026-12-25"))
+        assertFalse(TripExpenseFilter.canInputExpense(start, end, today = "2026-12-26"))
+    }
+
+    @Test
+    fun isDateWithinTripChecksInclusiveBounds() {
+        val start = "2026-12-20"
+        val end = "2026-12-25"
+
+        assertFalse(TripExpenseFilter.isDateWithinTrip("2026-12-19", start, end))
+        assertTrue(TripExpenseFilter.isDateWithinTrip("2026-12-20", start, end))
+        assertTrue(TripExpenseFilter.isDateWithinTrip("2026-12-23", start, end))
+        assertTrue(TripExpenseFilter.isDateWithinTrip("2026-12-25", start, end))
+        assertFalse(TripExpenseFilter.isDateWithinTrip("2026-12-26", start, end))
+    }
+
+    @Test
+    fun sanitizeDayCountriesFiltersDatesAndInvalidCountriesAndEmptyDays() {
+        val raw = mapOf(
+            "2026-12-19" to listOf("JP"),                    // outside trip range -> dropped
+            "2026-12-20" to listOf("JP", "KR", "JP", "FR"),  // FR not in trip, JP duplicated -> [JP, KR]
+            "2026-12-21" to listOf("FR"),                    // all invalid -> dropped
+            "2026-12-22" to emptyList(),                     // empty -> dropped
+            "2026-12-23" to listOf("KR"),                    // valid
+            "2026-12-26" to listOf("KR")                     // outside trip range -> dropped
+        )
+
+        val cleaned = TripExpenseFilter.sanitizeDayCountries(
+            dayCountries = raw,
+            startDate = "2026-12-20",
+            endDate = "2026-12-25",
+            tripCountryCodes = listOf("JP", "KR")
+        )
+
+        assertEquals(
+            mapOf(
+                "2026-12-20" to listOf("JP", "KR"),
+                "2026-12-23" to listOf("KR")
+            ),
+            cleaned
+        )
     }
 }

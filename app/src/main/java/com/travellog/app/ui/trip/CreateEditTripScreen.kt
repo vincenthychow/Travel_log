@@ -4,8 +4,10 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -23,17 +25,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -91,7 +98,8 @@ fun CreateEditTripScreen(
         endDate: String,
         countryCodes: List<String>,
         syncToCalendar: Boolean,
-        calendarId: Long?
+        calendarId: Long?,
+        dayCountryCodes: Map<String, List<String>>
     ) -> Unit,
     onBack: () -> Unit
 ) {
@@ -111,6 +119,14 @@ fun CreateEditTripScreen(
     var selectedCodes by remember(existingTrip) {
         mutableStateOf<List<String>>(existingTrip?.orderedCountries?.map { it.code } ?: emptyList())
     }
+    var dayCountryCodes by remember(existingTrip) {
+        mutableStateOf<Map<String, List<String>>>(existingTrip?.dayCountryCodesMap ?: emptyMap())
+    }
+    val initialDaysCount = remember(startDate, endDate) {
+        TimezoneClock.tripDaysBetween(startDate, endDate).size
+    }
+    var dayCountriesExpanded by remember { mutableStateOf(initialDaysCount <= 14) }
+    var openDayMenuDate by remember { mutableStateOf<String?>(null) }
 
     var syncToCalendar by remember(existingTrip) {
         mutableStateOf(existingTrip?.trip?.calendarId != null)
@@ -165,9 +181,10 @@ fun CreateEditTripScreen(
     val selectedCountries = remember(selectedCodes, countryMap) {
         selectedCodes.mapNotNull { countryMap[it] }
     }
-    val daysCount = remember(startDate, endDate) {
-        TimezoneClock.tripDaysBetween(startDate, endDate).size
+    val tripDays = remember(startDate, endDate) {
+        TimezoneClock.tripDaysBetween(startDate, endDate)
     }
+    val daysCount = tripDays.size
 
     Scaffold(
         containerColor = p.paperBase,
@@ -255,7 +272,14 @@ fun CreateEditTripScreen(
                                 CountryStampChip(
                                     country = country,
                                     onRemove = {
-                                        selectedCodes = selectedCodes.filterNot { it == country.code }
+                                        val updatedCodes = selectedCodes.filterNot { it == country.code }
+                                        selectedCodes = updatedCodes
+                                        dayCountryCodes = TripExpenseFilter.sanitizeDayCountries(
+                                            dayCountryCodes,
+                                            startDate,
+                                            endDate,
+                                            updatedCodes
+                                        )
                                     }
                                 )
                             }
@@ -295,6 +319,162 @@ fun CreateEditTripScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = p.olive
                     )
+                }
+            }
+
+            // Optional Countries by Day
+            if (selectedCountries.isNotEmpty()) {
+                BoardingPassCard {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { dayCountriesExpanded = !dayCountriesExpanded },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "COUNTRIES BY DAY (OPTIONAL)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = p.inkMuted
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Optional: assign one or more trip countries to each day to filter expense currencies.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = p.inkMuted
+                                )
+                            }
+                            Icon(
+                                imageVector = if (dayCountriesExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                contentDescription = if (dayCountriesExpanded) "Collapse" else "Expand",
+                                tint = p.terracotta
+                            )
+                        }
+
+                        if (dayCountriesExpanded) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                tripDays.forEachIndexed { idx, dayIso ->
+                                    val assignedCodes = dayCountryCodes[dayIso].orEmpty()
+                                        .filter { it in selectedCodes }
+                                    val assignedCountries = assignedCodes.mapNotNull { countryMap[it] }
+
+                                    Column {
+                                        Text(
+                                            text = "Day ${(idx + 1).toString().padStart(2, '0')} · ${TimezoneClock.formatStampDate(dayIso)}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = p.inkPrimary
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Box {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .background(p.paperInset)
+                                                    .border(1.dp, p.hairline, RoundedCornerShape(10.dp))
+                                                    .clickable { openDayMenuDate = dayIso }
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = if (assignedCountries.isEmpty()) {
+                                                        "All trip countries (optional)"
+                                                    } else {
+                                                        assignedCountries.joinToString(", ") { "${it.flagEmoji} ${it.name}" }
+                                                    },
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = if (assignedCountries.isEmpty()) p.inkMuted else p.inkPrimary,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                Icon(
+                                                    imageVector = Icons.Outlined.ArrowDropDown,
+                                                    contentDescription = "Choose countries for day ${idx + 1}",
+                                                    tint = p.inkMuted
+                                                )
+                                            }
+
+                                            DropdownMenu(
+                                                expanded = openDayMenuDate == dayIso,
+                                                onDismissRequest = { openDayMenuDate = null }
+                                            ) {
+                                                selectedCountries.forEach { country ->
+                                                    val isSelected = country.code in assignedCodes
+                                                    DropdownMenuItem(
+                                                        leadingIcon = {
+                                                            Checkbox(
+                                                                checked = isSelected,
+                                                                onCheckedChange = null,
+                                                                colors = CheckboxDefaults.colors(checkedColor = p.terracotta)
+                                                            )
+                                                        },
+                                                        text = {
+                                                            Text("${country.flagEmoji}  ${country.name} (${country.currencyCode})")
+                                                        },
+                                                        onClick = {
+                                                            val nextList = if (isSelected) {
+                                                                assignedCodes.filterNot { it == country.code }
+                                                            } else {
+                                                                assignedCodes + country.code
+                                                            }
+                                                            val nextMap = dayCountryCodes.toMutableMap()
+                                                            if (nextList.isEmpty()) {
+                                                                nextMap.remove(dayIso)
+                                                            } else {
+                                                                nextMap[dayIso] = nextList
+                                                            }
+                                                            dayCountryCodes = nextMap
+                                                        }
+                                                    )
+                                                }
+                                                HorizontalDivider(color = p.hairline)
+                                                if (assignedCodes.isNotEmpty()) {
+                                                    DropdownMenuItem(
+                                                        text = { Text("Clear", color = p.inkMuted) },
+                                                        onClick = {
+                                                            dayCountryCodes = dayCountryCodes - dayIso
+                                                            openDayMenuDate = null
+                                                        }
+                                                    )
+                                                }
+                                                DropdownMenuItem(
+                                                    text = { Text("Done", color = p.terracotta) },
+                                                    onClick = { openDayMenuDate = null }
+                                                )
+                                            }
+                                        }
+
+                                        if (assignedCountries.isNotEmpty()) {
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                assignedCountries.forEach { country ->
+                                                    CountryStampChip(
+                                                        country = country,
+                                                        onRemove = {
+                                                            val nextList = assignedCodes.filterNot { it == country.code }
+                                                            val nextMap = dayCountryCodes.toMutableMap()
+                                                            if (nextList.isEmpty()) {
+                                                                nextMap.remove(dayIso)
+                                                            } else {
+                                                                nextMap[dayIso] = nextList
+                                                            }
+                                                            dayCountryCodes = nextMap
+                                                        }
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -410,6 +590,12 @@ fun CreateEditTripScreen(
                         showOutsideRangeWarning = true
                         return@Button
                     }
+                    val cleanedDayCountries = TripExpenseFilter.sanitizeDayCountries(
+                        dayCountries = dayCountryCodes,
+                        startDate = startDate,
+                        endDate = endDate,
+                        tripCountryCodes = selectedCodes
+                    )
                     onSave(
                         existingTrip?.trip?.id,
                         name.trim(),
@@ -417,7 +603,8 @@ fun CreateEditTripScreen(
                         endDate,
                         selectedCodes,
                         syncToCalendar,
-                        selectedCalendarId
+                        selectedCalendarId,
+                        cleanedDayCountries
                     )
                 },
                 modifier = Modifier
@@ -443,13 +630,20 @@ fun CreateEditTripScreen(
             selectedCodes = selectedCodes,
             maxSelections = 10,
             onToggleCountry = { country ->
-                selectedCodes = if (country.code in selectedCodes) {
+                val updatedCodes = if (country.code in selectedCodes) {
                     selectedCodes.filterNot { it == country.code }
                 } else if (selectedCodes.size < 10) {
                     selectedCodes + country.code
                 } else {
                     selectedCodes
                 }
+                selectedCodes = updatedCodes
+                dayCountryCodes = TripExpenseFilter.sanitizeDayCountries(
+                    dayCountryCodes,
+                    startDate,
+                    endDate,
+                    updatedCodes
+                )
             },
             onDismiss = { showCountryPicker = false }
         )
@@ -503,6 +697,12 @@ fun CreateEditTripScreen(
                 TextButton(
                     onClick = {
                         showOutsideRangeWarning = false
+                        val cleanedDayCountries = TripExpenseFilter.sanitizeDayCountries(
+                            dayCountries = dayCountryCodes,
+                            startDate = startDate,
+                            endDate = endDate,
+                            tripCountryCodes = selectedCodes
+                        )
                         onSave(
                             existingTrip?.trip?.id,
                             name.trim(),
@@ -510,7 +710,8 @@ fun CreateEditTripScreen(
                             endDate,
                             selectedCodes,
                             syncToCalendar,
-                            selectedCalendarId
+                            selectedCalendarId,
+                            cleanedDayCountries
                         )
                     }
                 ) {

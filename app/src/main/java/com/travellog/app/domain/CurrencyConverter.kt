@@ -1,5 +1,6 @@
 package com.travellog.app.domain
 
+import com.travellog.app.data.local.ExpenseEntity
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -105,6 +106,47 @@ object CurrencyConverter {
                 countryFlags = items.map { it.flagEmoji }.distinct()
             )
         }
+    }
+
+    fun currencyOptionsForDay(
+        tripCountries: List<CountryCurrencyInfo>,
+        dayCountries: List<CountryCurrencyInfo>
+    ): List<CurrencyOption> {
+        val source = if (dayCountries.isNotEmpty()) dayCountries else tripCountries
+        return distinctCurrencyOptions(source)
+    }
+
+    /**
+     * Returns an expense's home-currency value using the frozen exchange rate saved at entry time.
+     * Refreshed live rates are only used if the user switches [displayHomeCurrencyCode] away from
+     * [savedHomeCurrencyCode].
+     */
+    fun expenseHomeAmount(
+        amount: Double,
+        currencyCode: String,
+        savedRateToHome: Double,
+        savedHomeCurrencyCode: String,
+        displayHomeCurrencyCode: String,
+        usdRates: Map<String, Double>
+    ): Double = when {
+        currencyCode.equals(displayHomeCurrencyCode, ignoreCase = true) -> amount
+        savedHomeCurrencyCode.equals(displayHomeCurrencyCode, ignoreCase = true) -> amount * savedRateToHome
+        else -> convert(amount, currencyCode, displayHomeCurrencyCode, usdRates) ?: (amount * savedRateToHome)
+    }
+
+    fun sumExpensesInHome(
+        expenses: List<ExpenseEntity>,
+        displayHomeCurrencyCode: String,
+        usdRates: Map<String, Double>
+    ): Double = expenses.sumOf { exp ->
+        expenseHomeAmount(
+            amount = exp.amount,
+            currencyCode = exp.currencyCode,
+            savedRateToHome = exp.rateToHomeCurrency,
+            savedHomeCurrencyCode = exp.homeCurrencyCode,
+            displayHomeCurrencyCode = displayHomeCurrencyCode,
+            usdRates = usdRates
+        )
     }
 }
 

@@ -29,15 +29,22 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +72,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.travellog.app.data.local.CountryEntity
 import com.travellog.app.data.local.ExpenseEntity
 import com.travellog.app.data.local.TripWithCountries
 import com.travellog.app.data.repository.DayMediaItem
@@ -72,8 +80,10 @@ import com.travellog.app.data.repository.MediaRepository
 import com.travellog.app.domain.CurrencyConverter
 import com.travellog.app.domain.RouteClusterer
 import com.travellog.app.domain.TimezoneClock
+import com.travellog.app.domain.TripExpenseFilter
 import com.travellog.app.ui.components.BoardingPassCard
 import com.travellog.app.ui.components.CategoryBadgeCircle
+import com.travellog.app.ui.components.CountryStampChip
 import com.travellog.app.ui.components.EditorialRouteMapCard
 import com.travellog.app.ui.home.sumInHome
 import com.travellog.app.ui.media.MediaViewerDialog
@@ -88,14 +98,22 @@ fun DayJournalScreen(
     dayExpenses: List<ExpenseEntity>,
     homeCurrencyCode: String,
     usdRates: Map<String, Double>,
+    today: String = TimezoneClock.todayLocalDate(),
     mediaRepository: MediaRepository,
     onBack: () -> Unit,
     onNavigateToDay: (String) -> Unit,
+    onUpdateDayCountries: (List<String>) -> Unit = {},
     onAddExpense: () -> Unit,
     onEditExpense: (ExpenseEntity) -> Unit
 ) {
     val p = LocalTravelPalette.current
     val trip = tripWithCountries.trip
+    val canInputExpense = remember(trip.startDate, trip.endDate, today) {
+        TripExpenseFilter.canInputExpense(trip.startDate, trip.endDate, today)
+    }
+    val dayCountries = remember(tripWithCountries, localDate) {
+        tripWithCountries.countriesForDay(localDate)
+    }
 
     val allDays = remember(trip.startDate, trip.endDate) {
         TimezoneClock.tripDaysBetween(trip.startDate, trip.endDate)
@@ -216,9 +234,16 @@ fun DayJournalScreen(
 
             when (selectedTab) {
                 0 -> ExpensesDayTab(
+                    tripCountries = tripWithCountries.orderedCountries,
+                    selectedDayCountries = dayCountries,
+                    tripStartDate = trip.startDate,
+                    tripEndDate = trip.endDate,
+                    today = today,
+                    canInputExpense = canInputExpense,
                     dayExpenses = dayExpenses,
                     homeCurrencyCode = homeCurrencyCode,
                     usdRates = usdRates,
+                    onUpdateDayCountries = onUpdateDayCountries,
                     onAddExpense = onAddExpense,
                     onEditExpense = onEditExpense
                 )
@@ -250,9 +275,16 @@ fun DayJournalScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExpensesDayTab(
+    tripCountries: List<CountryEntity>,
+    selectedDayCountries: List<CountryEntity>,
+    tripStartDate: String,
+    tripEndDate: String,
+    today: String,
+    canInputExpense: Boolean,
     dayExpenses: List<ExpenseEntity>,
     homeCurrencyCode: String,
     usdRates: Map<String, Double>,
+    onUpdateDayCountries: (List<String>) -> Unit,
     onAddExpense: () -> Unit,
     onEditExpense: (ExpenseEntity) -> Unit
 ) {
@@ -263,12 +295,127 @@ private fun ExpensesDayTab(
     val localTotals = remember(dayExpenses) {
         dayExpenses.groupBy { it.currencyCode }.mapValues { (_, list) -> list.sumOf { it.amount } }
     }
+    var dayCountryMenuOpen by remember { mutableStateOf(false) }
+    val selectedCodes = remember(selectedDayCountries) { selectedDayCountries.map { it.code } }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (tripCountries.isNotEmpty()) {
+            item(key = "day_countries") {
+                BoardingPassCard {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Outlined.Public,
+                                contentDescription = null,
+                                tint = p.terracotta,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "COUNTRIES FOR THIS DAY (OPTIONAL)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = p.inkMuted
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Box {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(p.paperInset)
+                                    .border(1.dp, p.hairline, RoundedCornerShape(10.dp))
+                                    .clickable { dayCountryMenuOpen = true }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (selectedDayCountries.isEmpty()) {
+                                        "All trip countries (optional)"
+                                    } else {
+                                        selectedDayCountries.joinToString(", ") { "${it.flagEmoji} ${it.name}" }
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (selectedDayCountries.isEmpty()) p.inkMuted else p.inkPrimary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(
+                                    imageVector = Icons.Outlined.ArrowDropDown,
+                                    contentDescription = "Select countries for this day",
+                                    tint = p.inkMuted
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = dayCountryMenuOpen,
+                                onDismissRequest = { dayCountryMenuOpen = false }
+                            ) {
+                                tripCountries.forEach { country ->
+                                    val isSelected = country.code in selectedCodes
+                                    DropdownMenuItem(
+                                        leadingIcon = {
+                                            Checkbox(
+                                                checked = isSelected,
+                                                onCheckedChange = null,
+                                                colors = CheckboxDefaults.colors(checkedColor = p.terracotta)
+                                            )
+                                        },
+                                        text = {
+                                            Text("${country.flagEmoji}  ${country.name} (${country.currencyCode})")
+                                        },
+                                        onClick = {
+                                            val updated = if (isSelected) {
+                                                selectedCodes.filterNot { it == country.code }
+                                            } else {
+                                                selectedCodes + country.code
+                                            }
+                                            onUpdateDayCountries(updated)
+                                        }
+                                    )
+                                }
+                                HorizontalDivider(color = p.hairline)
+                                if (selectedCodes.isNotEmpty()) {
+                                    DropdownMenuItem(
+                                        text = { Text("Clear selection", color = p.inkMuted) },
+                                        onClick = {
+                                            onUpdateDayCountries(emptyList())
+                                            dayCountryMenuOpen = false
+                                        }
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text("Done", color = p.terracotta, fontWeight = FontWeight.SemiBold) },
+                                    onClick = { dayCountryMenuOpen = false }
+                                )
+                            }
+                        }
+
+                        if (selectedDayCountries.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                selectedDayCountries.forEach { country ->
+                                    CountryStampChip(
+                                        country = country,
+                                        onRemove = {
+                                            onUpdateDayCountries(selectedCodes.filterNot { it == country.code })
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         item(key = "day_total") {
             BoardingPassCard(showTopAccent = true) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -317,8 +464,13 @@ private fun ExpensesDayTab(
                     ) {
                         Text("No expenses recorded for this day", style = MaterialTheme.typography.titleMedium, color = p.inkPrimary)
                         Spacer(modifier = Modifier.height(6.dp))
+                        val emptyHint = when {
+                            canInputExpense -> "Tap below to log an expense with frozen destination time."
+                            today < tripStartDate -> "This trip hasn't started yet. Expense input opens on ${TimezoneClock.formatMediumDate(tripStartDate)}."
+                            else -> "This trip has ended. Expense input is closed."
+                        }
                         Text(
-                            "Tap below to log an expense with frozen destination time.",
+                            emptyHint,
                             style = MaterialTheme.typography.bodySmall,
                             color = p.inkMuted
                         )
@@ -327,13 +479,15 @@ private fun ExpensesDayTab(
             }
         } else {
             items(dayExpenses, key = { it.id }) { exp ->
-                val homeAmt = if (exp.currencyCode == homeCurrencyCode) {
-                    exp.amount
-                } else {
-                    CurrencyConverter.convert(exp.amount, exp.currencyCode, homeCurrencyCode, usdRates)
-                        ?: (exp.amount * exp.rateToHomeCurrency)
-                }
-                BoardingPassCard(onClick = { onEditExpense(exp) }) {
+                val homeAmt = CurrencyConverter.expenseHomeAmount(
+                    amount = exp.amount,
+                    currencyCode = exp.currencyCode,
+                    savedRateToHome = exp.rateToHomeCurrency,
+                    savedHomeCurrencyCode = exp.homeCurrencyCode,
+                    displayHomeCurrencyCode = homeCurrencyCode,
+                    usdRates = usdRates
+                )
+                BoardingPassCard(onClick = if (canInputExpense) ({ onEditExpense(exp) }) else null) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -373,18 +527,20 @@ private fun ExpensesDayTab(
             }
         }
 
-        item(key = "add_expense_btn") {
-            Button(
-                onClick = onAddExpense,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = p.terracotta),
-                shape = RoundedCornerShape(50)
-            ) {
-                Icon(Icons.Outlined.Add, contentDescription = null, tint = Color.White)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Add Expense for This Day", color = Color.White)
+        if (canInputExpense) {
+            item(key = "add_expense_btn") {
+                Button(
+                    onClick = onAddExpense,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = p.terracotta),
+                    shape = RoundedCornerShape(50)
+                ) {
+                    Icon(Icons.Outlined.Add, contentDescription = null, tint = Color.White)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Add Expense for This Day", color = Color.White)
+                }
             }
         }
     }

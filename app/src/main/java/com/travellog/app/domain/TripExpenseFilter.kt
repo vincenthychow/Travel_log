@@ -8,6 +8,50 @@ import com.travellog.app.data.local.ExpenseEntity
 object TripExpenseFilter {
 
     /**
+     * Returns true when [today] falls inclusively within [startDate]..[endDate],
+     * meaning expense input/editing is currently allowed for this trip.
+     */
+    fun canInputExpense(
+        startDate: String,
+        endDate: String,
+        today: String
+    ): Boolean = today >= startDate && today <= endDate
+
+    /**
+     * Returns true when [localDate] falls inclusively within [startDate]..[endDate].
+     */
+    fun isDateWithinTrip(
+        localDate: String,
+        startDate: String,
+        endDate: String
+    ): Boolean = localDate >= startDate && localDate <= endDate
+
+    /**
+     * Sanitizes optional per-day country assignments: keeps only dates within [startDate]..[endDate],
+     * filters each list to codes present in [tripCountryCodes], deduplicates preserving order,
+     * and omits empty days.
+     */
+    fun sanitizeDayCountries(
+        dayCountries: Map<String, List<String>>,
+        startDate: String,
+        endDate: String,
+        tripCountryCodes: List<String>
+    ): Map<String, List<String>> {
+        val allowedCodes = tripCountryCodes.toSet()
+        val result = linkedMapOf<String, List<String>>()
+        dayCountries.entries
+            .filter { (date, _) -> isDateWithinTrip(date, startDate, endDate) }
+            .sortedBy { it.key }
+            .forEach { (date, codes) ->
+                val cleaned = codes.filter { it in allowedCodes }.distinct()
+                if (cleaned.isNotEmpty()) {
+                    result[date] = cleaned
+                }
+            }
+        return result
+    }
+
+    /**
      * Returns expenses whose [ExpenseEntity.localDate] falls inclusively within [startDate]..[endDate].
      */
     fun inRange(
