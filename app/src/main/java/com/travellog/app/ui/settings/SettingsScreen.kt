@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.travellog.app.BuildConfig
 import com.travellog.app.data.local.AppSettings
 import com.travellog.app.data.local.CountryEntity
 import com.travellog.app.data.local.ThemeMode
@@ -285,6 +286,16 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            Text(
+                text = "Travel Log v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+                style = MaterialTheme.typography.labelSmall,
+                color = p.inkMuted,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
 
             Spacer(modifier = Modifier.height(24.dp))
         }
