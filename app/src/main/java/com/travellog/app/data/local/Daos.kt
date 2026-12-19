@@ -52,6 +52,52 @@ interface TripDao {
             }
         )
     }
+
+    @Query("DELETE FROM trip_day_countries WHERE tripId = :tripId")
+    suspend fun deleteTripDayCountries(tripId: Long)
+
+    @Query("DELETE FROM trip_day_countries WHERE tripId = :tripId AND localDate = :localDate")
+    suspend fun deleteDayCountriesForDate(tripId: Long, localDate: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTripDayCountries(links: List<TripDayCountryEntity>)
+
+    @Transaction
+    suspend fun replaceTripDayCountries(tripId: Long, dayCountries: Map<String, List<String>>) {
+        deleteTripDayCountries(tripId)
+        val rows = mutableListOf<TripDayCountryEntity>()
+        dayCountries.forEach { (date, codes) ->
+            codes.distinct().forEachIndexed { idx, code ->
+                rows.add(
+                    TripDayCountryEntity(
+                        tripId = tripId,
+                        localDate = date,
+                        countryCode = code,
+                        sortOrder = idx
+                    )
+                )
+            }
+        }
+        if (rows.isNotEmpty()) {
+            insertTripDayCountries(rows)
+        }
+    }
+
+    @Transaction
+    suspend fun replaceDayCountriesForDate(tripId: Long, localDate: String, countryCodes: List<String>) {
+        deleteDayCountriesForDate(tripId, localDate)
+        val rows = countryCodes.distinct().mapIndexed { idx, code ->
+            TripDayCountryEntity(
+                tripId = tripId,
+                localDate = localDate,
+                countryCode = code,
+                sortOrder = idx
+            )
+        }
+        if (rows.isNotEmpty()) {
+            insertTripDayCountries(rows)
+        }
+    }
 }
 
 @Dao

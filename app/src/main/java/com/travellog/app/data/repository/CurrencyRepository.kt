@@ -11,6 +11,8 @@ import com.travellog.app.domain.CurrencyConverter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.doubleOrNull
@@ -33,6 +35,7 @@ class CurrencyRepository(
     private val remote: CurrencyRemoteDataSource
 ) {
     private val json = Json { ignoreUnknownKeys = true }
+    private val refreshMutex = Mutex()
 
     fun observeCountries(): Flow<List<CountryEntity>> = countryDao.observeAllCountries()
 
@@ -85,22 +88,49 @@ class CurrencyRepository(
         }
     }
 
+    suspend fun refreshOnAppOpen() {
+        refreshMutex.withLock {
+            ensureSeeded()
+            runCatching { forceRefresh() }
+        }
+    }
+
     suspend fun forceRefresh(): Result<CurrencyRefreshReport> = runCatching {
-        val countries = remote.fetchCountries()
-        val (sourceLabel, rates) = remote.fetchUsdRates()
+        val countriesResult = runCatching { remote.fetchCountries() }
+        val ratesResult = runCatching { remote.fetchUsdRates() }
+
+        val countries = countriesResult.getOrNull().orEmpty()
+        val ratesPair = ratesResult.getOrNull()
+
+        if (countries.isEmpty() && ratesPair == null) {
+            throw countriesResult.exceptionOrNull()
+                ?: ratesResult.exceptionOrNull()
+                ?: IllegalStateException("Unable to refresh currency catalog or exchange rates")
+        }
+
         if (countries.isNotEmpty()) countryDao.upsertCountries(countries)
-        if (rates.isNotEmpty()) exchangeRateDao.upsertRates(rates)
+        if (ratesPair != null && ratesPair.second.isNotEmpty()) {
+            exchangeRateDao.upsertRates(ratesPair.second)
+        }
+
         val now = System.currentTimeMillis()
+        val sourceLabel = ratesPair?.first ?: prefs.current().currencySourceLabel
         prefs.updateCurrencySyncMeta(now, sourceLabel)
+
         CurrencyRefreshReport(
-            countriesCount = countries.size,
-            ratesCount = rates.size,
+            countriesCount = if (countries.isNotEmpty()) countries.size else countryDao.countCountries(),
+            ratesCount = ratesPair?.second?.size ?: exchangeRateDao.countRates(),
             sourceLabel = sourceLabel
         )
     }
 
     suspend fun getRateToHome(fromCurrency: String, homeCurrency: String): Double {
-        val ratesMap = exchangeRateDao.getAllRates().associate { it.currencyCode to it.rateFromUsd }
+        var rates = exchangeRateDao.getAllRates()
+        if (rates.isEmpty()) {
+            ensureSeeded()
+            rates = exchangeRateDao.getAllRates()
+        }
+        val ratesMap = rates.associate { it.currencyCode to it.rateFromUsd }
         return CurrencyConverter.crossRate(fromCurrency, homeCurrency, ratesMap) ?: 1.0
     }
 }

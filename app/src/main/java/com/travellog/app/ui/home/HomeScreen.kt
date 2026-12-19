@@ -75,6 +75,7 @@ fun HomeScreen(
     allExpenses: List<ExpenseEntity>,
     homeCurrencyCode: String,
     usdRates: Map<String, Double>,
+    today: String = TimezoneClock.todayLocalDate(),
     mediaRepository: MediaRepository,
     onNewTrip: () -> Unit,
     onOpenTrip: (Long) -> Unit,
@@ -83,7 +84,6 @@ fun HomeScreen(
     onOpenSettings: () -> Unit
 ) {
     val p = LocalTravelPalette.current
-    val today = remember { TimezoneClock.todayLocalDate() }
 
     val expensesByTrip = remember(allExpenses) {
         allExpenses.filter { it.tripId != null }.groupBy { it.tripId!! }
@@ -517,13 +517,4 @@ fun sumInHome(
     expenses: List<ExpenseEntity>,
     homeCurrencyCode: String,
     usdRates: Map<String, Double>
-): Double {
-    return expenses.sumOf { exp ->
-        when {
-            exp.currencyCode == homeCurrencyCode -> exp.amount
-            exp.homeCurrencyCode == homeCurrencyCode -> exp.amount * exp.rateToHomeCurrency
-            else -> CurrencyConverter.convert(exp.amount, exp.currencyCode, homeCurrencyCode, usdRates)
-                ?: (exp.amount * exp.rateToHomeCurrency)
-        }
-    }
-}
+): Double = CurrencyConverter.sumExpensesInHome(expenses, homeCurrencyCode, usdRates)
