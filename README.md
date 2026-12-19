@@ -3,7 +3,7 @@
 A photo-forward, offline-first Android travel journal combining practical trip expense tracking, Google Calendar sync, and Camera photo & video route maps.
 
 ## Installing the APK
-1. Copy `dist/TravelLog-v1.0.apk` to your Android phone (Android 8.0 / API 26 or newer).
+1. Copy `dist/TravelLog-v1.1.0.apk` to your Android phone (Android 8.0 / API 26 or newer), or download it from the **Latest** GitHub Release.
 2. Tap the APK file on your phone and allow **"Install unknown apps"** when prompted.
 
 ## Key Features
