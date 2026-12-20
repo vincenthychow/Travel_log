@@ -15,9 +15,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ExpenseEntity::class,
         CountryEntity::class,
         ExchangeRateEntity::class,
-        MediaLocationCacheEntity::class
+        MediaLocationCacheEntity::class,
+        ImportedMediaEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class TravelLogDatabase : RoomDatabase() {
@@ -26,6 +27,7 @@ abstract class TravelLogDatabase : RoomDatabase() {
     abstract fun countryDao(): CountryDao
     abstract fun exchangeRateDao(): ExchangeRateDao
     abstract fun mediaLocationCacheDao(): MediaLocationCacheDao
+    abstract fun importedMediaDao(): ImportedMediaDao
 
     companion object {
         val MIGRATION_3_4 = object : Migration(3, 4) {
@@ -54,6 +56,43 @@ abstract class TravelLogDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `media_location_cache` ADD COLUMN `locationPermGranted` INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `imported_media` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `tripId` INTEGER,
+                        `mediaType` TEXT NOT NULL,
+                        `fileName` TEXT NOT NULL,
+                        `displayName` TEXT NOT NULL,
+                        `mimeType` TEXT NOT NULL,
+                        `localDate` TEXT NOT NULL,
+                        `localTime` TEXT NOT NULL,
+                        `latitude` REAL,
+                        `longitude` REAL,
+                        `durationMs` INTEGER NOT NULL,
+                        `fileSizeBytes` INTEGER NOT NULL,
+                        `importedAtEpochMs` INTEGER NOT NULL,
+                        FOREIGN KEY(`tripId`) REFERENCES `trips`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_imported_media_tripId` ON `imported_media` (`tripId`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_imported_media_localDate` ON `imported_media` (`localDate`)"
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_imported_media_fileName` ON `imported_media` (`fileName`)"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: TravelLogDatabase? = null
 
@@ -64,7 +103,7 @@ abstract class TravelLogDatabase : RoomDatabase() {
                     TravelLogDatabase::class.java,
                     "travel_log.db"
                 )
-                    .addMigrations(MIGRATION_3_4)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

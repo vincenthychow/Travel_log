@@ -20,9 +20,11 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.FileProvider
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
@@ -55,14 +58,17 @@ import com.travellog.app.data.repository.DayMediaItem
 import com.travellog.app.domain.RouteClusterer
 import com.travellog.app.domain.TimezoneClock
 import com.travellog.app.ui.components.openExternalUrl
+import java.io.File
 
 @Composable
 fun MediaViewerDialog(
     items: List<DayMediaItem>,
     initialIndex: Int,
+    onDeleteImported: ((Long) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    var pendingDeleteId by remember { mutableStateOf<Long?>(null) }
     val pagerState = rememberPagerState(
         initialPage = initialIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)),
         pageCount = { items.size }
@@ -129,26 +135,47 @@ fun MediaViewerDialog(
                 }
 
                 if (currentItem != null) {
-                    TextButton(
-                        onClick = {
-                            runCatching {
-                                val mime = if (currentItem.isVideo) "video/*" else "image/*"
-                                val intent = Intent(Intent.ACTION_VIEW).apply {
-                                    setDataAndType(Uri.parse(currentItem.contentUri), mime)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                context.startActivity(intent)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (currentItem.isImported && currentItem.importedId != null && onDeleteImported != null) {
+                            IconButton(onClick = { pendingDeleteId = currentItem.importedId }) {
+                                Icon(
+                                    imageVector = Icons.Outlined.DeleteOutline,
+                                    contentDescription = "Delete imported media",
+                                    tint = Color.White
+                                )
                             }
                         }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.PhotoLibrary,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Gallery", color = Color.White)
+                        TextButton(
+                            onClick = {
+                                runCatching {
+                                    val mime = if (currentItem.isVideo) "video/*" else "image/*"
+                                    val rawUri = Uri.parse(currentItem.contentUri)
+                                    val viewUri = if (rawUri.scheme == "file" && rawUri.path != null) {
+                                        FileProvider.getUriForFile(
+                                            context,
+                                            "${context.packageName}.fileprovider",
+                                            File(rawUri.path!!)
+                                        )
+                                    } else {
+                                        rawUri
+                                    }
+                                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                                        setDataAndType(viewUri, mime)
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    context.startActivity(intent)
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.PhotoLibrary,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Gallery", color = Color.White)
+                        }
                     }
                 }
             }
@@ -199,6 +226,30 @@ fun MediaViewerDialog(
                 }
             }
         }
+    }
+
+    pendingDeleteId?.let { idToDelete ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteId = null },
+            title = { Text("Remove Imported Item?") },
+            text = {
+                Text("This deletes the imported copy stored inside Travel Log. Your original file outside the app is not affected.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingDeleteId = null
+                        onDeleteImported?.invoke(idToDelete)
+                        if (items.size <= 1) onDismiss()
+                    }
+                ) {
+                    Text("Delete", color = Color(0xFFB33A2B))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteId = null }) { Text("Cancel") }
+            }
+        )
     }
 }
 

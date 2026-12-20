@@ -8,6 +8,7 @@ import coil.decode.VideoFrameDecoder
 import com.travellog.app.data.local.TravelLogDatabase
 import com.travellog.app.data.local.UserPreferences
 import com.travellog.app.data.remote.CurrencyRemoteDataSource
+import com.travellog.app.data.repository.BackupRepository
 import com.travellog.app.data.repository.CalendarSyncManager
 import com.travellog.app.data.repository.CurrencyRepository
 import com.travellog.app.data.repository.ExpenseRepository
@@ -52,7 +53,15 @@ class AppContainer(context: Context) {
 
     val mediaRepository = MediaRepository(
         context = appContext,
-        cacheDao = database.mediaLocationCacheDao()
+        cacheDao = database.mediaLocationCacheDao(),
+        importedMediaDao = database.importedMediaDao()
+    )
+
+    val backupRepository = BackupRepository(
+        context = appContext,
+        database = database,
+        prefs = preferences,
+        mediaRepository = mediaRepository
     )
 }
 

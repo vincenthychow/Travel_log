@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -54,6 +55,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -62,6 +64,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,7 +74,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
 import com.travellog.app.data.local.CountryEntity
 import com.travellog.app.data.local.ExpenseEntity
 import com.travellog.app.data.local.TripWithCountries
@@ -104,9 +109,11 @@ fun DayJournalScreen(
     onNavigateToDay: (String) -> Unit,
     onUpdateDayCountries: (List<String>) -> Unit = {},
     onAddExpense: () -> Unit,
-    onEditExpense: (ExpenseEntity) -> Unit
+    onEditExpense: (ExpenseEntity) -> Unit,
+    onShowMessage: (String) -> Unit = {}
 ) {
     val p = LocalTravelPalette.current
+    val scope = rememberCoroutineScope()
     val trip = tripWithCountries.trip
     val canInputExpense = remember(trip.startDate, trip.endDate, today) {
         TripExpenseFilter.canInputExpense(trip.startDate, trip.endDate, today)
@@ -129,7 +136,10 @@ fun DayJournalScreen(
     var cameraOnly by remember { mutableStateOf(true) }
     var mediaItems by remember { mutableStateOf<List<DayMediaItem>>(emptyList()) }
     var mediaLoading by remember { mutableStateOf(false) }
+    var importingMedia by remember { mutableStateOf(false) }
     var viewerIndex by remember { mutableStateOf<Int?>(null) }
+    val importedMedia by mediaRepository.observeImportedMedia()
+        .collectAsStateWithLifecycle(initialValue = emptyList())
 
     val mediaPermLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -137,12 +147,42 @@ fun DayJournalScreen(
         hasMediaPerm = mediaRepository.hasMediaPermission()
     }
 
-    LaunchedEffect(localDate, hasMediaPerm, cameraOnly) {
-        if (hasMediaPerm) {
-            mediaLoading = true
-            mediaItems = mediaRepository.getMediaForDay(localDate, cameraOnly = cameraOnly)
-            mediaLoading = false
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            scope.launch {
+                importingMedia = true
+                val report = mediaRepository.importMediaUris(
+                    uris = uris,
+                    tripId = trip.id,
+                    tripStartDate = trip.startDate,
+                    tripEndDate = trip.endDate,
+                    fallbackDate = localDate
+                )
+                importingMedia = false
+                mediaItems = mediaRepository.getMediaForDay(localDate, cameraOnly = cameraOnly)
+                val msg = buildString {
+                    append("Imported ${report.importedCount} item(s)")
+                    if (report.autoSortedByExifCount > 0) {
+                        append(" · ${report.autoSortedByExifCount} sorted by EXIF")
+                    }
+                    if (report.geotaggedCount > 0) {
+                        append(" · ${report.geotaggedCount} geotagged")
+                    }
+                    if (report.failedCount > 0) {
+                        append(" · ${report.failedCount} failed")
+                    }
+                }
+                onShowMessage(msg)
+            }
         }
+    }
+
+    LaunchedEffect(localDate, hasMediaPerm, cameraOnly, importedMedia) {
+        mediaLoading = true
+        mediaItems = mediaRepository.getMediaForDay(localDate, cameraOnly = cameraOnly)
+        mediaLoading = false
     }
 
     val dayStops = remember(mediaItems) {
@@ -251,10 +291,14 @@ fun DayJournalScreen(
                     hasMediaPerm = hasMediaPerm,
                     cameraOnly = cameraOnly,
                     mediaLoading = mediaLoading,
+                    importingMedia = importingMedia,
                     mediaItems = mediaItems,
                     dayStops = dayStops,
                     onRequestPermission = {
                         mediaPermLauncher.launch(mediaRepository.requiredMediaPermissions())
+                    },
+                    onImportPhotos = {
+                        importLauncher.launch(arrayOf("image/*", "video/*"))
                     },
                     onToggleCameraOnly = { cameraOnly = it },
                     onOpenMedia = { idx -> viewerIndex = idx }
@@ -267,6 +311,13 @@ fun DayJournalScreen(
         MediaViewerDialog(
             items = mediaItems,
             initialIndex = startIdx,
+            onDeleteImported = { importedId ->
+                scope.launch {
+                    mediaRepository.deleteImportedMedia(importedId)
+                    mediaItems = mediaRepository.getMediaForDay(localDate, cameraOnly = cameraOnly)
+                    onShowMessage("Imported item removed")
+                }
+            },
             onDismiss = { viewerIndex = null }
         )
     }
@@ -551,9 +602,11 @@ private fun MediaAndMapDayTab(
     hasMediaPerm: Boolean,
     cameraOnly: Boolean,
     mediaLoading: Boolean,
+    importingMedia: Boolean,
     mediaItems: List<DayMediaItem>,
     dayStops: List<com.travellog.app.domain.RouteStop>,
     onRequestPermission: () -> Unit,
+    onImportPhotos: () -> Unit,
     onToggleCameraOnly: (Boolean) -> Unit,
     onOpenMedia: (Int) -> Unit
 ) {
@@ -564,7 +617,7 @@ private fun MediaAndMapDayTab(
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (!hasMediaPerm) {
+        if (!hasMediaPerm && mediaItems.isEmpty()) {
             item(key = "perm_card") {
                 BoardingPassCard {
                     Column(
@@ -578,17 +631,29 @@ private fun MediaAndMapDayTab(
                         Text("Link Camera Photos & Videos", style = MaterialTheme.typography.titleMedium, color = p.inkPrimary)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            "Grant access to automatically display photos & videos taken on this day and plot their GPS locations on a route map.",
+                            "Grant gallery access to auto-display photos taken on this day, or import photos directly with EXIF timestamp & GPS sorting.",
                             style = MaterialTheme.typography.bodySmall,
                             color = p.inkMuted
                         )
                         Spacer(modifier = Modifier.height(14.dp))
-                        Button(
-                            onClick = onRequestPermission,
-                            colors = ButtonDefaults.buttonColors(containerColor = p.terracotta),
-                            shape = RoundedCornerShape(50)
-                        ) {
-                            Text("Grant Access", color = Color.White)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(
+                                onClick = onRequestPermission,
+                                colors = ButtonDefaults.buttonColors(containerColor = p.terracotta),
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Text("Grant Access", color = Color.White)
+                            }
+                            TextButton(
+                                enabled = !importingMedia,
+                                onClick = onImportPhotos
+                            ) {
+                                if (importingMedia) {
+                                    CircularProgressIndicator(modifier = Modifier.size(14.dp), color = p.terracotta, strokeWidth = 2.dp)
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                }
+                                Text("Import Photos", color = p.terracotta)
+                            }
                         }
                     }
                 }
@@ -596,36 +661,93 @@ private fun MediaAndMapDayTab(
             return@LazyColumn
         }
 
+        if (!hasMediaPerm && mediaItems.isNotEmpty()) {
+            item(key = "compact_perm_banner") {
+                BoardingPassCard {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = p.terracotta, modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = "Link Camera Roll to also show device photos from this day.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = p.inkMuted
+                            )
+                        }
+                        TextButton(onClick = onRequestPermission) {
+                            Text("Allow", color = p.terracotta)
+                        }
+                    }
+                }
+            }
+        }
+
         item(key = "album_filter") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (cameraOnly) "Camera Album (DCIM)" else "All Device Albums",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = p.inkPrimary
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = cameraOnly,
-                        onClick = { onToggleCameraOnly(true) },
-                        label = { Text("Camera") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = p.terracottaSoft,
-                            selectedLabelColor = p.terracotta
-                        )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (cameraOnly) "Camera Album (DCIM)" else "All Device Albums",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = p.inkPrimary
                     )
-                    FilterChip(
-                        selected = !cameraOnly,
-                        onClick = { onToggleCameraOnly(false) },
-                        label = { Text("All Albums") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = p.terracottaSoft,
-                            selectedLabelColor = p.terracotta
+                    TextButton(
+                        enabled = !importingMedia,
+                        onClick = onImportPhotos
+                    ) {
+                        if (importingMedia) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(14.dp),
+                                color = p.terracotta,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Importing...", color = p.terracotta, style = MaterialTheme.typography.labelLarge)
+                        } else {
+                            Icon(
+                                imageVector = Icons.Outlined.FileUpload,
+                                contentDescription = null,
+                                tint = p.terracotta,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Import Photos", color = p.terracotta, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+                if (hasMediaPerm) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = cameraOnly,
+                            onClick = { onToggleCameraOnly(true) },
+                            label = { Text("Camera") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = p.terracottaSoft,
+                                selectedLabelColor = p.terracotta
+                            )
                         )
-                    )
+                        FilterChip(
+                            selected = !cameraOnly,
+                            onClick = { onToggleCameraOnly(false) },
+                            label = { Text("All Albums") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = p.terracottaSoft,
+                                selectedLabelColor = p.terracotta
+                            )
+                        )
+                    }
                 }
             }
         }
