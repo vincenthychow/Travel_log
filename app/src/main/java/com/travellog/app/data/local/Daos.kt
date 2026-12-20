@@ -34,6 +34,18 @@ interface TripDao {
     @Query("DELETE FROM trips WHERE id = :tripId")
     suspend fun deleteTripById(tripId: Long)
 
+    @Query("SELECT * FROM trips ORDER BY id ASC")
+    suspend fun getAllTrips(): List<TripEntity>
+
+    @Query("SELECT * FROM trip_countries ORDER BY tripId ASC, sortOrder ASC")
+    suspend fun getAllTripCountries(): List<TripCountryEntity>
+
+    @Query("SELECT * FROM trip_day_countries ORDER BY tripId ASC, localDate ASC, sortOrder ASC")
+    suspend fun getAllTripDayCountries(): List<TripDayCountryEntity>
+
+    @Query("DELETE FROM trips")
+    suspend fun deleteAllTrips()
+
     @Query("UPDATE trips SET lastUsedCurrencyCode = :currencyCode WHERE id = :tripId")
     suspend fun updateLastUsedCurrency(tripId: Long, currencyCode: String)
 
@@ -114,8 +126,17 @@ interface ExpenseDao {
     @Query("SELECT * FROM expenses WHERE id = :expenseId")
     suspend fun getExpenseById(expenseId: Long): ExpenseEntity?
 
+    @Query("SELECT * FROM expenses ORDER BY id ASC")
+    suspend fun getAllExpenses(): List<ExpenseEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertExpense(expense: ExpenseEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertExpenses(expenses: List<ExpenseEntity>)
+
+    @Query("DELETE FROM expenses")
+    suspend fun deleteAllExpenses()
 
     @Update
     suspend fun updateExpense(expense: ExpenseEntity)
@@ -170,4 +191,37 @@ interface MediaLocationCacheDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(items: List<MediaLocationCacheEntity>)
+
+    @Query("DELETE FROM media_location_cache")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface ImportedMediaDao {
+    @Query("SELECT * FROM imported_media ORDER BY localDate ASC, localTime ASC, id ASC")
+    fun observeAll(): Flow<List<ImportedMediaEntity>>
+
+    @Query("SELECT * FROM imported_media ORDER BY localDate ASC, localTime ASC, id ASC")
+    suspend fun getAll(): List<ImportedMediaEntity>
+
+    @Query("SELECT * FROM imported_media WHERE localDate >= :startDate AND localDate <= :endDate ORDER BY localDate ASC, localTime ASC, id ASC")
+    suspend fun getForRange(startDate: String, endDate: String): List<ImportedMediaEntity>
+
+    @Query("SELECT * FROM imported_media WHERE localDate = :localDate ORDER BY localTime ASC, id ASC")
+    suspend fun getForDay(localDate: String): List<ImportedMediaEntity>
+
+    @Query("SELECT * FROM imported_media WHERE id = :id")
+    suspend fun getById(id: Long): ImportedMediaEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(item: ImportedMediaEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<ImportedMediaEntity>)
+
+    @Query("DELETE FROM imported_media WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM imported_media")
+    suspend fun deleteAll()
 }

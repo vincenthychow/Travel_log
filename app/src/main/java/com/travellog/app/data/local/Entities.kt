@@ -136,7 +136,40 @@ data class MediaLocationCacheEntity(
     val durationMs: Long,
     val relativePath: String,
     val displayName: String,
-    val contentUri: String
+    val contentUri: String,
+    val locationPermGranted: Boolean = false
+)
+
+@Entity(
+    tableName = "imported_media",
+    foreignKeys = [
+        ForeignKey(
+            entity = TripEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["tripId"],
+            onDelete = ForeignKey.SET_NULL
+        )
+    ],
+    indices = [
+        Index("tripId"),
+        Index("localDate"),
+        Index(value = ["fileName"], unique = true)
+    ]
+)
+data class ImportedMediaEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val tripId: Long? = null,
+    val mediaType: String, // IMAGE | VIDEO
+    val fileName: String,
+    val displayName: String,
+    val mimeType: String,
+    val localDate: String, // YYYY-MM-DD
+    val localTime: String, // HH:mm
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val durationMs: Long = 0L,
+    val fileSizeBytes: Long = 0L,
+    val importedAtEpochMs: Long = System.currentTimeMillis()
 )
 
 data class TripWithCountries(

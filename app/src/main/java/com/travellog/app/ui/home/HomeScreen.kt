@@ -24,12 +24,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,12 +56,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.travellog.app.data.local.ExpenseEntity
 import com.travellog.app.data.local.TripWithCountries
 import com.travellog.app.data.repository.MediaRepository
 import com.travellog.app.domain.CurrencyConverter
 import com.travellog.app.domain.TimezoneClock
 import com.travellog.app.domain.TripExpenseFilter
+import com.travellog.app.domain.TripYearGroup
+import com.travellog.app.domain.TripYearGrouper
 import com.travellog.app.ui.components.BoardingPassCard
 import com.travellog.app.ui.components.CountryStampChip
 import com.travellog.app.ui.components.PerforatedDivider
@@ -89,10 +96,12 @@ fun HomeScreen(
         allExpenses.filter { it.tripId != null }.groupBy { it.tripId!! }
     }
 
-    // Load up to 2 cover photos per trip if media permission is granted (otherwise Polaroids show colorful generic travel scenes)
+    // Load up to 2 cover photos per trip (includes app-imported media even without gallery permission)
+    val importedMedia by mediaRepository.observeImportedMedia()
+        .collectAsStateWithLifecycle(initialValue = emptyList())
     var tripPhotosMap by remember { mutableStateOf<Map<Long, List<String>>>(emptyMap()) }
-    LaunchedEffect(trips) {
-        if (mediaRepository.hasMediaPermission() && trips.isNotEmpty()) {
+    LaunchedEffect(trips, importedMedia) {
+        if (trips.isNotEmpty()) {
             val map = mutableMapOf<Long, List<String>>()
             for (t in trips) {
                 val items = mediaRepository.getMediaForRange(t.trip.startDate, t.trip.endDate, cameraOnly = true)
@@ -112,6 +121,30 @@ fun HomeScreen(
     }
     val pastTrips = remember(trips, today) {
         trips.filter { it.trip.endDate < today }.sortedByDescending { it.trip.endDate }
+    }
+    val yearGroups = remember(trips) {
+        TripYearGrouper.groupByYear(
+            trips = trips,
+            startDateOf = { it.trip.startDate },
+            endDateOf = { it.trip.endDate },
+            idOf = { it.trip.id }
+        )
+    }
+    var groupByYear by remember { mutableStateOf(true) }
+    var expandedYears by remember { mutableStateOf<Set<Int>?>(null) }
+    val currentYear = remember(today) {
+        runCatching { LocalDate.parse(today).year }.getOrNull()
+    }
+
+    LaunchedEffect(yearGroups) {
+        if (yearGroups.isNotEmpty() && expandedYears == null) {
+            val defaultYear = if (currentYear != null && yearGroups.any { it.year == currentYear }) {
+                currentYear
+            } else {
+                yearGroups.first().year
+            }
+            expandedYears = setOf(defaultYear)
+        }
     }
 
     Scaffold(
@@ -337,41 +370,167 @@ fun HomeScreen(
                 }
             }
 
-            if (upcomingTrips.isNotEmpty()) {
-                item(key = "upcoming_header") {
-                    SectionLabel("UPCOMING TRIPS")
+            if (trips.isNotEmpty()) {
+                item(key = "trips_view_toggle") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SectionLabel("TRIPS")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = groupByYear,
+                                onClick = { groupByYear = true },
+                                label = { Text("By Year") },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = p.terracottaSoft,
+                                    selectedLabelColor = p.terracotta
+                                )
+                            )
+                            FilterChip(
+                                selected = !groupByYear,
+                                onClick = { groupByYear = false },
+                                label = { Text("Upcoming / Past") },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = p.terracottaSoft,
+                                    selectedLabelColor = p.terracotta
+                                )
+                            )
+                        }
+                    }
                 }
-                items(upcomingTrips, key = { "up_${it.trip.id}" }) { trip ->
-                    TripArchiveCard(
-                        trip = trip,
-                        coverPhotoUri = tripPhotosMap[trip.trip.id]?.firstOrNull(),
-                        rotation = -3f,
-                        expenses = expensesByTrip[trip.trip.id].orEmpty(),
-                        homeCurrencyCode = homeCurrencyCode,
-                        usdRates = usdRates,
-                        onClick = { onOpenTrip(trip.trip.id) }
-                    )
-                }
-            }
 
-            if (pastTrips.isNotEmpty()) {
-                item(key = "past_header") {
-                    SectionLabel("PAST TRIPS")
-                }
-                items(pastTrips, key = { "past_${it.trip.id}" }) { trip ->
-                    TripArchiveCard(
-                        trip = trip,
-                        coverPhotoUri = tripPhotosMap[trip.trip.id]?.firstOrNull(),
-                        rotation = 2.5f,
-                        expenses = expensesByTrip[trip.trip.id].orEmpty(),
-                        homeCurrencyCode = homeCurrencyCode,
-                        usdRates = usdRates,
-                        onClick = { onOpenTrip(trip.trip.id) }
-                    )
+                if (groupByYear) {
+                    val activeExpandedYears = expandedYears.orEmpty()
+                    yearGroups.forEach { group ->
+                        val isExpanded = group.year in activeExpandedYears
+                        item(key = "year_header_${group.year}") {
+                            YearGroupHeader(
+                                group = group,
+                                isExpanded = isExpanded,
+                                onToggle = {
+                                    val current = expandedYears.orEmpty()
+                                    expandedYears = if (group.year in current) {
+                                        current - group.year
+                                    } else {
+                                        current + group.year
+                                    }
+                                }
+                            )
+                        }
+                        if (isExpanded) {
+                            items(
+                                items = group.trips,
+                                key = { "year_${group.year}_trip_${it.trip.id}" }
+                            ) { trip ->
+                                val isUpcoming = trip.trip.startDate > today
+                                TripArchiveCard(
+                                    trip = trip,
+                                    coverPhotoUri = tripPhotosMap[trip.trip.id]?.firstOrNull(),
+                                    rotation = if (isUpcoming) -3f else 2.5f,
+                                    expenses = expensesByTrip[trip.trip.id].orEmpty(),
+                                    homeCurrencyCode = homeCurrencyCode,
+                                    usdRates = usdRates,
+                                    onClick = { onOpenTrip(trip.trip.id) }
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    if (upcomingTrips.isNotEmpty()) {
+                        item(key = "upcoming_header") {
+                            SectionLabel("UPCOMING TRIPS")
+                        }
+                        items(upcomingTrips, key = { "up_${it.trip.id}" }) { trip ->
+                            TripArchiveCard(
+                                trip = trip,
+                                coverPhotoUri = tripPhotosMap[trip.trip.id]?.firstOrNull(),
+                                rotation = -3f,
+                                expenses = expensesByTrip[trip.trip.id].orEmpty(),
+                                homeCurrencyCode = homeCurrencyCode,
+                                usdRates = usdRates,
+                                onClick = { onOpenTrip(trip.trip.id) }
+                            )
+                        }
+                    }
+
+                    if (pastTrips.isNotEmpty()) {
+                        item(key = "past_header") {
+                            SectionLabel("PAST TRIPS")
+                        }
+                        items(pastTrips, key = { "past_${it.trip.id}" }) { trip ->
+                            TripArchiveCard(
+                                trip = trip,
+                                coverPhotoUri = tripPhotosMap[trip.trip.id]?.firstOrNull(),
+                                rotation = 2.5f,
+                                expenses = expensesByTrip[trip.trip.id].orEmpty(),
+                                homeCurrencyCode = homeCurrencyCode,
+                                usdRates = usdRates,
+                                onClick = { onOpenTrip(trip.trip.id) }
+                            )
+                        }
+                    }
                 }
             }
 
             item { Spacer(modifier = Modifier.height(24.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun YearGroupHeader(
+    group: TripYearGroup<TripWithCountries>,
+    isExpanded: Boolean,
+    onToggle: () -> Unit
+) {
+    val p = LocalTravelPalette.current
+    val countLabel = "${group.trips.size} ${if (group.trips.size == 1) "Trip" else "Trips"}"
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onToggle),
+        shape = RoundedCornerShape(16.dp),
+        color = p.paperCard,
+        border = BorderStroke(1.dp, if (isExpanded) p.terracotta.copy(alpha = 0.45f) else p.hairline)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = group.year.toString(),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = p.inkPrimary
+                )
+                Surface(
+                    color = if (isExpanded) p.terracottaSoft else p.paperInset,
+                    shape = RoundedCornerShape(50)
+                ) {
+                    Text(
+                        text = countLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                        color = if (isExpanded) p.terracotta else p.inkMuted,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+            Icon(
+                imageVector = if (isExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                contentDescription = if (isExpanded) "Collapse ${group.year}" else "Expand ${group.year}",
+                tint = if (isExpanded) p.terracotta else p.inkMuted
+            )
         }
     }
 }

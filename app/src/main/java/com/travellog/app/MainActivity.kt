@@ -207,6 +207,9 @@ private fun TravelLogRoot(
                                 ) {
                                     expenseSheetReq = ExpenseSheetRequest(trip = tripWithCountries)
                                 }
+                            },
+                            onShowMessage = { msg ->
+                                scope.launch { snackbarHostState.showSnackbar(msg) }
                             }
                         )
                     }
@@ -272,6 +275,9 @@ private fun TravelLogRoot(
                                         existingExpense = exp
                                     )
                                 }
+                            },
+                            onShowMessage = { msg ->
+                                scope.launch { snackbarHostState.showSnackbar(msg) }
                             }
                         )
                     }
@@ -284,6 +290,7 @@ private fun TravelLogRoot(
                         ratesCount = usdRates.size,
                         currencyRepository = container.currencyRepository,
                         calendarSyncManager = container.calendarSyncManager,
+                        backupRepository = container.backupRepository,
                         onSetHomeCurrency = { code ->
                             scope.launch { container.preferences.setHomeCurrency(code) }
                         },

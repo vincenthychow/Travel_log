@@ -31,8 +31,10 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +52,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +62,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
 import com.travellog.app.data.local.ExpenseEntity
 import com.travellog.app.data.local.TripWithCountries
 import com.travellog.app.data.repository.DayMediaItem
@@ -93,9 +98,11 @@ fun TripDetailScreen(
     onEditTrip: () -> Unit,
     onDeleteTrip: () -> Unit,
     onOpenDay: (String) -> Unit,
-    onQuickAddExpense: () -> Unit
+    onQuickAddExpense: () -> Unit,
+    onShowMessage: (String) -> Unit = {}
 ) {
     val p = LocalTravelPalette.current
+    val scope = rememberCoroutineScope()
     val trip = tripWithCountries.trip
     val days = remember(trip.startDate, trip.endDate) {
         TimezoneClock.tripDaysBetween(trip.startDate, trip.endDate)
@@ -107,7 +114,10 @@ fun TripDetailScreen(
     var summaryExpanded by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var hasMediaPerm by remember { mutableStateOf(mediaRepository.hasMediaPermission()) }
+    var importingMedia by remember { mutableStateOf(false) }
     var tripMedia by remember { mutableStateOf<List<DayMediaItem>>(emptyList()) }
+    val importedMedia by mediaRepository.observeImportedMedia()
+        .collectAsStateWithLifecycle(initialValue = emptyList())
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -115,10 +125,41 @@ fun TripDetailScreen(
         hasMediaPerm = mediaRepository.hasMediaPermission()
     }
 
-    LaunchedEffect(trip.id, trip.startDate, trip.endDate, hasMediaPerm) {
-        if (hasMediaPerm) {
-            tripMedia = mediaRepository.getMediaForRange(trip.startDate, trip.endDate, cameraOnly = true)
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            scope.launch {
+                importingMedia = true
+                val fallback = if (today in trip.startDate..trip.endDate) today else trip.startDate
+                val report = mediaRepository.importMediaUris(
+                    uris = uris,
+                    tripId = trip.id,
+                    tripStartDate = trip.startDate,
+                    tripEndDate = trip.endDate,
+                    fallbackDate = fallback
+                )
+                importingMedia = false
+                tripMedia = mediaRepository.getMediaForRange(trip.startDate, trip.endDate, cameraOnly = true)
+                val msg = buildString {
+                    append("Imported ${report.importedCount} item(s)")
+                    if (report.affectedDates.isNotEmpty()) {
+                        append(" across ${report.affectedDates.size} day(s)")
+                    }
+                    if (report.geotaggedCount > 0) {
+                        append(" · ${report.geotaggedCount} geotagged")
+                    }
+                    if (report.failedCount > 0) {
+                        append(" · ${report.failedCount} failed")
+                    }
+                }
+                onShowMessage(msg)
+            }
         }
+    }
+
+    LaunchedEffect(trip.id, trip.startDate, trip.endDate, hasMediaPerm, importedMedia) {
+        tripMedia = mediaRepository.getMediaForRange(trip.startDate, trip.endDate, cameraOnly = true)
     }
 
     val mediaByDay = remember(tripMedia) { tripMedia.groupBy { it.localDate } }
@@ -399,7 +440,7 @@ fun TripDetailScreen(
                                 Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = p.terracotta)
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = "Allow Camera photo & video access to automatically link media and plot your trip route map.",
+                                    text = "Allow Camera access to auto-link photos, or import files directly with EXIF sorting.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = p.inkMuted
                                 )
@@ -412,7 +453,9 @@ fun TripDetailScreen(
                         }
                     }
                 }
-            } else if (geotaggedStops.isNotEmpty()) {
+            }
+
+            if (geotaggedStops.isNotEmpty()) {
                 item(key = "trip_route_map") {
                     val dayCountWithGps = geotaggedStops.map { it.localDate }.distinct().size
                     EditorialRouteMapCard(
@@ -425,12 +468,42 @@ fun TripDetailScreen(
             }
 
             item(key = "timeline_header") {
-                Text(
-                    text = "DAY-BY-DAY ITINERARY (${days.size} DAYS)",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                    color = p.inkMuted,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "DAY-BY-DAY ITINERARY (${days.size} DAYS)",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                        color = p.inkMuted
+                    )
+                    TextButton(
+                        enabled = !importingMedia,
+                        onClick = { importLauncher.launch(arrayOf("image/*", "video/*")) }
+                    ) {
+                        if (importingMedia) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(14.dp),
+                                color = p.terracotta,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Importing...", color = p.terracotta, style = MaterialTheme.typography.labelLarge)
+                        } else {
+                            Icon(
+                                imageVector = Icons.Outlined.FileUpload,
+                                contentDescription = null,
+                                tint = p.terracotta,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Import Photos", color = p.terracotta, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
             }
 
             itemsIndexed(days, key = { _, dayIso -> dayIso }) { idx, dayIso ->
