@@ -95,6 +95,7 @@ import com.travellog.app.data.repository.DayMediaItem
 import com.travellog.app.data.repository.DiaryRepository
 import com.travellog.app.data.repository.MediaRepository
 import com.travellog.app.data.repository.OpenLinkResult
+import com.travellog.app.data.repository.PlaceNameResolver
 import com.travellog.app.domain.CurrencyConverter
 import com.travellog.app.domain.DocxDiaryExporter
 import com.travellog.app.domain.RouteClusterer
@@ -104,7 +105,7 @@ import com.travellog.app.ui.components.BoardingPassCard
 import com.travellog.app.ui.components.BrokenLinkRelinkDialog
 import com.travellog.app.ui.components.CategoryBadgeCircle
 import com.travellog.app.ui.components.CountryStampChip
-import com.travellog.app.ui.components.EditorialRouteMapCard
+import com.travellog.app.ui.components.EditorialRouteCard
 import com.travellog.app.ui.components.LINKABLE_DOCUMENT_MIME_TYPES
 import com.travellog.app.ui.components.LinkWebUrlDialog
 import com.travellog.app.ui.components.LinkedDiaryRow
@@ -124,6 +125,10 @@ fun DayJournalScreen(
     today: String = TimezoneClock.todayLocalDate(),
     mediaRepository: MediaRepository,
     diaryRepository: DiaryRepository,
+    placeNameResolver: PlaceNameResolver,
+    dayThumbnailUri: String? = null,
+    onSetDayThumbnail: (String) -> Unit = {},
+    onClearThumbnailByUri: (String) -> Unit = {},
     onBack: () -> Unit,
     onNavigateToDay: (String) -> Unit,
     onUpdateDayCountries: (List<String>) -> Unit = {},
@@ -483,6 +488,7 @@ fun DayJournalScreen(
                     importingMedia = importingMedia,
                     mediaItems = mediaItems,
                     dayStops = dayStops,
+                    placeNameResolver = placeNameResolver,
                     onRequestPermission = {
                         mediaPermLauncher.launch(mediaRepository.requiredMediaPermissions())
                     },
@@ -500,9 +506,17 @@ fun DayJournalScreen(
         MediaViewerDialog(
             items = mediaItems,
             initialIndex = startIdx,
+            currentDayThumbnailUri = dayThumbnailUri,
+            onSetAsDayThumbnail = { uri ->
+                onSetDayThumbnail(uri)
+                onShowMessage("Day thumbnail updated")
+            },
             onDeleteImported = { importedId ->
                 scope.launch {
-                    mediaRepository.deleteImportedMedia(importedId)
+                    val deletedUri = mediaRepository.deleteImportedMedia(importedId)
+                    if (deletedUri != null) {
+                        onClearThumbnailByUri(deletedUri)
+                    }
                     mediaItems = mediaRepository.getMediaForDay(localDate, cameraOnly = cameraOnly)
                     onShowMessage("Imported item removed")
                 }
@@ -1069,6 +1083,7 @@ private fun MediaAndMapDayTab(
     importingMedia: Boolean,
     mediaItems: List<DayMediaItem>,
     dayStops: List<com.travellog.app.domain.RouteStop>,
+    placeNameResolver: PlaceNameResolver,
     onRequestPermission: () -> Unit,
     onImportPhotos: () -> Unit,
     onToggleCameraOnly: (Boolean) -> Unit,
@@ -1217,11 +1232,12 @@ private fun MediaAndMapDayTab(
         }
 
         if (dayStops.isNotEmpty()) {
-            item(key = "day_route_map") {
-                EditorialRouteMapCard(
-                    title = "Day Route Map",
-                    subtitle = "${dayStops.size} location stop(s) from today's photos & videos",
-                    stops = dayStops
+            item(key = "day_route_text") {
+                EditorialRouteCard(
+                    title = "Day Route",
+                    subtitle = "From today's geotagged photos",
+                    stops = dayStops,
+                    placeNameResolver = placeNameResolver
                 )
             }
         }

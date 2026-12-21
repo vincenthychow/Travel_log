@@ -110,6 +110,33 @@ interface TripDao {
             insertTripDayCountries(rows)
         }
     }
+
+    @Query("SELECT * FROM trip_day_thumbnails WHERE tripId = :tripId")
+    fun observeDayThumbnailsForTrip(tripId: Long): Flow<List<DayThumbnailEntity>>
+
+    @Query("SELECT * FROM trip_day_thumbnails WHERE tripId = :tripId AND localDate = :localDate LIMIT 1")
+    fun observeDayThumbnail(tripId: Long, localDate: String): Flow<DayThumbnailEntity?>
+
+    @Query("SELECT * FROM trip_day_thumbnails ORDER BY tripId ASC, localDate ASC")
+    suspend fun getAllDayThumbnails(): List<DayThumbnailEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertDayThumbnail(item: DayThumbnailEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertDayThumbnails(items: List<DayThumbnailEntity>)
+
+    @Query("DELETE FROM trip_day_thumbnails WHERE tripId = :tripId AND localDate = :localDate")
+    suspend fun deleteDayThumbnail(tripId: Long, localDate: String)
+
+    @Query("DELETE FROM trip_day_thumbnails WHERE tripId = :tripId AND (localDate < :startDate OR localDate > :endDate)")
+    suspend fun deleteDayThumbnailsOutsideRange(tripId: Long, startDate: String, endDate: String)
+
+    @Query("DELETE FROM trip_day_thumbnails WHERE mediaUri = :mediaUri")
+    suspend fun deleteDayThumbnailsByUri(mediaUri: String)
+
+    @Query("DELETE FROM trip_day_thumbnails")
+    suspend fun deleteAllDayThumbnails()
 }
 
 @Dao
@@ -278,4 +305,16 @@ interface DiaryDao {
 
     @Query("DELETE FROM diary_links")
     suspend fun deleteAllLinks()
+}
+
+@Dao
+interface PlaceNameCacheDao {
+    @Query("SELECT * FROM place_name_cache WHERE coordKey IN (:keys)")
+    suspend fun getByKeys(keys: List<String>): List<PlaceNameCacheEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(items: List<PlaceNameCacheEntity>)
+
+    @Query("DELETE FROM place_name_cache")
+    suspend fun deleteAll()
 }

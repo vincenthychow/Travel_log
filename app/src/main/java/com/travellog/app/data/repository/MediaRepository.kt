@@ -320,13 +320,15 @@ class MediaRepository(
         )
     }
 
-    suspend fun deleteImportedMedia(importedId: Long) = withContext(Dispatchers.IO) {
-        val existing = importedMediaDao.getById(importedId) ?: return@withContext
+    suspend fun deleteImportedMedia(importedId: Long): String? = withContext(Dispatchers.IO) {
+        val existing = importedMediaDao.getById(importedId) ?: return@withContext null
         val file = importedFileFor(existing.fileName)
+        val uriString = Uri.fromFile(file).toString()
         if (file.exists()) {
             runCatching { file.delete() }
         }
         importedMediaDao.deleteById(importedId)
+        uriString
     }
 
     /**

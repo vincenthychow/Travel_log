@@ -1,12 +1,14 @@
 package com.travellog.app.data.repository
 
 import com.travellog.app.data.local.CountryDao
+import com.travellog.app.data.local.DayThumbnailEntity
 import com.travellog.app.data.local.ExpenseDao
 import com.travellog.app.data.local.TripDao
 import com.travellog.app.data.local.TripEntity
 import com.travellog.app.data.local.TripWithCountries
 import com.travellog.app.domain.TripExpenseFilter
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class TripRepository(
     private val tripDao: TripDao,
@@ -65,6 +67,7 @@ class TripRepository(
         tripDao.replaceTripDayCountries(tripId, sanitizedDayCountries)
         if (existing != null) {
             expenseDao.detachExpensesOutsideRange(tripId, startDate, endDate)
+            tripDao.deleteDayThumbnailsOutsideRange(tripId, startDate, endDate)
         }
         expenseDao.attachUnlinkedExpensesInRange(tripId, startDate, endDate)
 
@@ -91,6 +94,35 @@ class TripRepository(
         val allowedCodes = trip.orderedCountries.map { it.code }.toSet()
         val filtered = countryCodes.filter { it in allowedCodes }.distinct()
         tripDao.replaceDayCountriesForDate(tripId, localDate, filtered)
+    }
+
+    fun observeDayThumbnails(tripId: Long): Flow<Map<String, String>> =
+        tripDao.observeDayThumbnailsForTrip(tripId)
+            .map { list -> list.associate { it.localDate to it.mediaUri } }
+
+    fun observeDayThumbnail(tripId: Long, localDate: String): Flow<String?> =
+        tripDao.observeDayThumbnail(tripId, localDate)
+            .map { it?.mediaUri }
+
+    suspend fun setDayThumbnail(tripId: Long, localDate: String, mediaUri: String) {
+        val trip = tripDao.getTripById(tripId) ?: return
+        if (!TripExpenseFilter.isDateWithinTrip(localDate, trip.startDate, trip.endDate)) return
+        tripDao.upsertDayThumbnail(
+            DayThumbnailEntity(
+                tripId = tripId,
+                localDate = localDate,
+                mediaUri = mediaUri,
+                updatedAtEpochMs = System.currentTimeMillis()
+            )
+        )
+    }
+
+    suspend fun clearDayThumbnail(tripId: Long, localDate: String) {
+        tripDao.deleteDayThumbnail(tripId, localDate)
+    }
+
+    suspend fun clearThumbnailsForMediaUri(mediaUri: String) {
+        tripDao.deleteDayThumbnailsByUri(mediaUri)
     }
 
     suspend fun deleteTrip(tripId: Long) {

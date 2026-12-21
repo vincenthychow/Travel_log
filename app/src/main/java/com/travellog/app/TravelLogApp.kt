@@ -14,13 +14,12 @@ import com.travellog.app.data.repository.CurrencyRepository
 import com.travellog.app.data.repository.DiaryRepository
 import com.travellog.app.data.repository.ExpenseRepository
 import com.travellog.app.data.repository.MediaRepository
+import com.travellog.app.data.repository.PlaceNameResolver
 import com.travellog.app.data.repository.TripRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import org.osmdroid.config.Configuration
-import java.io.File
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
@@ -58,6 +57,11 @@ class AppContainer(context: Context) {
         importedMediaDao = database.importedMediaDao()
     )
 
+    val placeNameResolver = PlaceNameResolver(
+        context = appContext,
+        cacheDao = database.placeNameCacheDao()
+    )
+
     val diaryRepository = DiaryRepository(
         context = appContext,
         diaryDao = database.diaryDao()
@@ -80,13 +84,6 @@ class TravelLogApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
-
-        // Configure OSMDroid tile cache & user agent cleanly
-        Configuration.getInstance().apply {
-            userAgentValue = "$packageName/${BuildConfig.VERSION_NAME}"
-            osmdroidBasePath = File(cacheDir, "osmdroid").apply { mkdirs() }
-            osmdroidTileCache = File(osmdroidBasePath, "tiles").apply { mkdirs() }
-        }
 
         appScope.launch {
             container.currencyRepository.ensureSeeded()

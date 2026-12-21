@@ -14,7 +14,9 @@ import com.travellog.app.data.backup.BackupSettings
 import com.travellog.app.data.backup.BackupTrip
 import com.travellog.app.data.backup.BackupTripCountry
 import com.travellog.app.data.backup.BackupTripDayCountry
+import com.travellog.app.data.backup.BackupTripDayThumbnail
 import com.travellog.app.data.local.DayDiaryEntity
+import com.travellog.app.data.local.DayThumbnailEntity
 import com.travellog.app.data.local.DiaryLinkEntity
 import com.travellog.app.data.local.ExpenseEntity
 import com.travellog.app.data.local.ImportedMediaEntity
@@ -127,6 +129,7 @@ class BackupRepository(
             val expenses = expenseDao.getAllExpenses()
             val dayDiaries = diaryDao.getAllDiaries()
             val diaryLinks = diaryDao.getAllLinks()
+            val dayThumbnails = tripDao.getAllDayThumbnails()
             val importedItems = importedDao.getAll().filter {
                 mediaRepository.importedFileFor(it.fileName).exists()
             }
@@ -255,6 +258,14 @@ class BackupRepository(
                         mimeType = it.mimeType,
                         isWebUrl = it.isWebUrl,
                         linkedAtEpochMs = it.linkedAtEpochMs
+                    )
+                },
+                tripDayThumbnails = dayThumbnails.map {
+                    BackupTripDayThumbnail(
+                        tripId = it.tripId,
+                        localDate = it.localDate,
+                        mediaUri = it.mediaUri,
+                        updatedAtEpochMs = it.updatedAtEpochMs
                     )
                 }
             )
@@ -416,6 +427,7 @@ class BackupRepository(
                 if (mode == RestoreMode.REPLACE) {
                     diaryDao.deleteAllLinks()
                     diaryDao.deleteAllDiaries()
+                    tripDao.deleteAllDayThumbnails()
                     importedDao.deleteAll()
                     expenseDao.deleteAllExpenses()
                     tripDao.deleteAllTrips()
@@ -610,6 +622,40 @@ class BackupRepository(
                     }
                     if (linksToInsert.isNotEmpty()) {
                         diaryDao.insertLinks(linksToInsert)
+                    }
+                }
+
+                // Restore custom day thumbnails (keep latest or add missing in MERGE mode)
+                if (payload.tripDayThumbnails.isNotEmpty()) {
+                    val existingThumbnails = if (mode == RestoreMode.MERGE) {
+                        tripDao.getAllDayThumbnails().associateBy { it.tripId to it.localDate }
+                    } else {
+                        emptyMap()
+                    }
+                    val thumbnailsToUpsert = mutableListOf<DayThumbnailEntity>()
+                    for (bt in payload.tripDayThumbnails) {
+                        val mappedTripId = tripIdMap[bt.tripId] ?: continue
+                        val resolvedUri = if (bt.mediaUri.startsWith("file://")) {
+                            val fileName = runCatching { Uri.parse(bt.mediaUri).lastPathSegment }.getOrNull()
+                            val extracted = fileName?.let { extractedFilesByArchiveName[it] }
+                            if (extracted != null) Uri.fromFile(extracted).toString() else bt.mediaUri
+                        } else {
+                            bt.mediaUri
+                        }
+                        val existing = existingThumbnails[mappedTripId to bt.localDate]
+                        if (existing == null || bt.updatedAtEpochMs > existing.updatedAtEpochMs) {
+                            thumbnailsToUpsert.add(
+                                DayThumbnailEntity(
+                                    tripId = mappedTripId,
+                                    localDate = bt.localDate,
+                                    mediaUri = resolvedUri,
+                                    updatedAtEpochMs = bt.updatedAtEpochMs.takeIf { it > 0L } ?: System.currentTimeMillis()
+                                )
+                            )
+                        }
+                    }
+                    if (thumbnailsToUpsert.isNotEmpty()) {
+                        tripDao.upsertDayThumbnails(thumbnailsToUpsert)
                     }
                 }
             }
