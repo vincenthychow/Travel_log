@@ -1,5 +1,7 @@
 package com.travellog.app
 
+import com.travellog.app.data.backup.BackupDayDiary
+import com.travellog.app.data.backup.BackupDiaryLink
 import com.travellog.app.data.backup.BackupExpense
 import com.travellog.app.data.backup.BackupImportedMedia
 import com.travellog.app.data.backup.BackupPayload
@@ -70,6 +72,26 @@ class BackupPayloadSerializationTest {
                     fileSizeBytes = 2_048_000L,
                     importedAtEpochMs = 1_766_150_000_000L
                 )
+            ),
+            dayDiaries = listOf(
+                BackupDayDiary(
+                    tripId = 7L,
+                    dayDate = "2026-12-20",
+                    content = "Snowy evening walk in Gion.",
+                    updatedAtEpochMs = 1_766_180_000_000L
+                )
+            ),
+            diaryLinks = listOf(
+                BackupDiaryLink(
+                    id = 5L,
+                    tripId = 7L,
+                    dayDate = "2026-12-20",
+                    displayName = "Kyoto_Diary.docx",
+                    uriString = "content://com.google.android.apps.docs.storage/document/123",
+                    mimeType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    isWebUrl = false,
+                    linkedAtEpochMs = 1_766_190_000_000L
+                )
             )
         )
 
@@ -78,5 +100,21 @@ class BackupPayloadSerializationTest {
         val decoded = codec.decodeFromString<BackupPayload>(encoded)
 
         assertEquals(original, decoded)
+    }
+
+    @Test
+    fun legacyBackupPayloadWithoutDiariesDeserializesWithEmptyLists() {
+        val legacyJson = """
+            {
+              "schemaVersion": 1,
+              "exportedAtEpochMs": 1766200000000,
+              "appVersionName": "1.2.0",
+              "settings": { "homeCurrencyCode": "HKD", "themeMode": "LIGHT" }
+            }
+        """.trimIndent()
+        val codec = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        val decoded = codec.decodeFromString<BackupPayload>(legacyJson)
+        assertEquals(emptyList<BackupDayDiary>(), decoded.dayDiaries)
+        assertEquals(emptyList<BackupDiaryLink>(), decoded.diaryLinks)
     }
 }

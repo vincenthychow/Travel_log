@@ -225,3 +225,57 @@ interface ImportedMediaDao {
     @Query("DELETE FROM imported_media")
     suspend fun deleteAll()
 }
+
+@Dao
+interface DiaryDao {
+    @Query("SELECT * FROM day_diaries WHERE tripId = :tripId ORDER BY dayDate ASC")
+    fun observeDiariesForTrip(tripId: Long): Flow<List<DayDiaryEntity>>
+
+    @Query("SELECT * FROM day_diaries WHERE tripId = :tripId AND dayDate = :dayDate LIMIT 1")
+    fun observeDiaryForDay(tripId: Long, dayDate: String): Flow<DayDiaryEntity?>
+
+    @Query("SELECT * FROM day_diaries WHERE tripId = :tripId ORDER BY dayDate ASC")
+    suspend fun getDiariesForTrip(tripId: Long): List<DayDiaryEntity>
+
+    @Query("SELECT * FROM day_diaries WHERE tripId = :tripId AND dayDate = :dayDate LIMIT 1")
+    suspend fun getDiaryForDay(tripId: Long, dayDate: String): DayDiaryEntity?
+
+    @Query("SELECT * FROM day_diaries ORDER BY tripId ASC, dayDate ASC")
+    suspend fun getAllDiaries(): List<DayDiaryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertDiary(entry: DayDiaryEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertDiaries(entries: List<DayDiaryEntity>)
+
+    @Query("DELETE FROM day_diaries WHERE tripId = :tripId AND dayDate = :dayDate")
+    suspend fun deleteDiaryForDay(tripId: Long, dayDate: String)
+
+    @Query("DELETE FROM day_diaries")
+    suspend fun deleteAllDiaries()
+
+    @Query("SELECT * FROM diary_links WHERE tripId = :tripId ORDER BY linkedAtEpochMs DESC, id DESC")
+    fun observeLinksForTrip(tripId: Long): Flow<List<DiaryLinkEntity>>
+
+    @Query("SELECT * FROM diary_links WHERE tripId = :tripId AND dayDate = :dayDate ORDER BY linkedAtEpochMs DESC, id DESC")
+    fun observeLinksForDay(tripId: Long, dayDate: String): Flow<List<DiaryLinkEntity>>
+
+    @Query("SELECT * FROM diary_links ORDER BY tripId ASC, id ASC")
+    suspend fun getAllLinks(): List<DiaryLinkEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLink(link: DiaryLinkEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLinks(links: List<DiaryLinkEntity>)
+
+    @Update
+    suspend fun updateLink(link: DiaryLinkEntity)
+
+    @Query("DELETE FROM diary_links WHERE id = :id")
+    suspend fun deleteLinkById(id: Long)
+
+    @Query("DELETE FROM diary_links")
+    suspend fun deleteAllLinks()
+}

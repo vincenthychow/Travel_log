@@ -11,6 +11,7 @@ import com.travellog.app.data.remote.CurrencyRemoteDataSource
 import com.travellog.app.data.repository.BackupRepository
 import com.travellog.app.data.repository.CalendarSyncManager
 import com.travellog.app.data.repository.CurrencyRepository
+import com.travellog.app.data.repository.DiaryRepository
 import com.travellog.app.data.repository.ExpenseRepository
 import com.travellog.app.data.repository.MediaRepository
 import com.travellog.app.data.repository.TripRepository
@@ -55,6 +56,11 @@ class AppContainer(context: Context) {
         context = appContext,
         cacheDao = database.mediaLocationCacheDao(),
         importedMediaDao = database.importedMediaDao()
+    )
+
+    val diaryRepository = DiaryRepository(
+        context = appContext,
+        diaryDao = database.diaryDao()
     )
 
     val backupRepository = BackupRepository(

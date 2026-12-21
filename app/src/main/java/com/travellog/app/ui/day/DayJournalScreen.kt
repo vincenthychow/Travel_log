@@ -30,11 +30,15 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -49,6 +53,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -71,25 +78,36 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.travellog.app.data.local.CountryEntity
+import com.travellog.app.data.local.DiaryLinkEntity
 import com.travellog.app.data.local.ExpenseEntity
 import com.travellog.app.data.local.TripWithCountries
 import com.travellog.app.data.repository.DayMediaItem
+import com.travellog.app.data.repository.DiaryRepository
 import com.travellog.app.data.repository.MediaRepository
+import com.travellog.app.data.repository.OpenLinkResult
 import com.travellog.app.domain.CurrencyConverter
+import com.travellog.app.domain.DocxDiaryExporter
 import com.travellog.app.domain.RouteClusterer
 import com.travellog.app.domain.TimezoneClock
 import com.travellog.app.domain.TripExpenseFilter
 import com.travellog.app.ui.components.BoardingPassCard
+import com.travellog.app.ui.components.BrokenLinkRelinkDialog
 import com.travellog.app.ui.components.CategoryBadgeCircle
 import com.travellog.app.ui.components.CountryStampChip
 import com.travellog.app.ui.components.EditorialRouteMapCard
+import com.travellog.app.ui.components.LINKABLE_DOCUMENT_MIME_TYPES
+import com.travellog.app.ui.components.LinkWebUrlDialog
+import com.travellog.app.ui.components.LinkedDiaryRow
 import com.travellog.app.ui.home.sumInHome
 import com.travellog.app.ui.media.MediaViewerDialog
 import com.travellog.app.ui.theme.LocalTravelPalette
@@ -105,6 +123,7 @@ fun DayJournalScreen(
     usdRates: Map<String, Double>,
     today: String = TimezoneClock.todayLocalDate(),
     mediaRepository: MediaRepository,
+    diaryRepository: DiaryRepository,
     onBack: () -> Unit,
     onNavigateToDay: (String) -> Unit,
     onUpdateDayCountries: (List<String>) -> Unit = {},
@@ -113,6 +132,7 @@ fun DayJournalScreen(
     onShowMessage: (String) -> Unit = {}
 ) {
     val p = LocalTravelPalette.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val trip = tripWithCountries.trip
     val canInputExpense = remember(trip.startDate, trip.endDate, today) {
@@ -130,6 +150,87 @@ fun DayJournalScreen(
     val nextDay = allDays.getOrNull(dayIdx + 1)
 
     var selectedTab by remember { mutableIntStateOf(0) }
+
+    // Diary & Cloud Links state
+    var diaryText by remember(trip.id, localDate) { mutableStateOf("") }
+    var diaryLoaded by remember(trip.id, localDate) { mutableStateOf(false) }
+    var diaryDirty by remember(trip.id, localDate) { mutableStateOf(false) }
+    var diarySaving by remember(trip.id, localDate) { mutableStateOf(false) }
+    var exportingDocx by remember { mutableStateOf(false) }
+    var showUrlDialog by remember { mutableStateOf(false) }
+    var urlEditTarget by remember { mutableStateOf<DiaryLinkEntity?>(null) }
+    var relinkingTarget by remember { mutableStateOf<DiaryLinkEntity?>(null) }
+    var brokenLinkPrompt by remember { mutableStateOf<Pair<DiaryLinkEntity, String>?>(null) }
+
+    val dayLinks by diaryRepository.observeLinksForDay(trip.id, localDate)
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+
+    LaunchedEffect(trip.id, localDate) {
+        diaryLoaded = false
+        val existing = diaryRepository.getDiaryForDay(trip.id, localDate)
+        diaryText = existing?.content.orEmpty()
+        diaryDirty = false
+        diaryLoaded = true
+    }
+
+    LaunchedEffect(diaryText, diaryLoaded, diaryDirty) {
+        if (!diaryLoaded || !diaryDirty) return@LaunchedEffect
+        delay(800L)
+        diarySaving = true
+        diaryRepository.saveDiary(trip.id, localDate, diaryText)
+        diaryDirty = false
+        diarySaving = false
+    }
+
+    val exportDayDocxLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(DocxDiaryExporter.DOCX_MIME_TYPE)
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                exportingDocx = true
+                if (diaryDirty) {
+                    diaryRepository.saveDiary(trip.id, localDate, diaryText)
+                    diaryDirty = false
+                }
+                val doc = DocxDiaryExporter.buildSingleDayDocument(
+                    tripWithCountries = tripWithCountries,
+                    dayNumber = dayIdx + 1,
+                    isoDate = localDate,
+                    diaryText = diaryText,
+                    dayExpenses = dayExpenses,
+                    homeCurrencyCode = homeCurrencyCode,
+                    usdRates = usdRates
+                )
+                diaryRepository.exportDocxToUri(uri, doc)
+                    .onSuccess {
+                        onShowMessage("Exported Day ${(dayIdx + 1).toString().padStart(2, '0')} diary (.docx)")
+                    }
+                    .onFailure { err ->
+                        onShowMessage("Export failed: ${err.message ?: "Unable to write file"}")
+                    }
+                exportingDocx = false
+            }
+        }
+    }
+
+    val linkDocLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        val replacingId = relinkingTarget?.id
+        relinkingTarget = null
+        if (uri != null) {
+            scope.launch {
+                val saved = diaryRepository.linkSafDocument(
+                    tripId = trip.id,
+                    dayDate = localDate,
+                    uri = uri,
+                    replacingLinkId = replacingId
+                )
+                val action = if (replacingId != null) "Re-linked" else "Linked"
+                onShowMessage("$action \"${saved.displayName}\"")
+            }
+        }
+    }
 
     // Media state
     var hasMediaPerm by remember { mutableStateOf(mediaRepository.hasMediaPermission()) }
@@ -195,7 +296,17 @@ fun DayJournalScreen(
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = p.paperBase),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = {
+                        if (diaryDirty) {
+                            scope.launch {
+                                diaryRepository.saveDiary(trip.id, localDate, diaryText)
+                                diaryDirty = false
+                                onBack()
+                            }
+                        } else {
+                            onBack()
+                        }
+                    }) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
                     }
                 },
@@ -216,7 +327,19 @@ fun DayJournalScreen(
                 actions = {
                     IconButton(
                         enabled = prevDay != null,
-                        onClick = { prevDay?.let(onNavigateToDay) }
+                        onClick = {
+                            prevDay?.let { target ->
+                                if (diaryDirty) {
+                                    scope.launch {
+                                        diaryRepository.saveDiary(trip.id, localDate, diaryText)
+                                        diaryDirty = false
+                                        onNavigateToDay(target)
+                                    }
+                                } else {
+                                    onNavigateToDay(target)
+                                }
+                            }
+                        }
                     ) {
                         Icon(
                             Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
@@ -226,7 +349,19 @@ fun DayJournalScreen(
                     }
                     IconButton(
                         enabled = nextDay != null,
-                        onClick = { nextDay?.let(onNavigateToDay) }
+                        onClick = {
+                            nextDay?.let { target ->
+                                if (diaryDirty) {
+                                    scope.launch {
+                                        diaryRepository.saveDiary(trip.id, localDate, diaryText)
+                                        diaryDirty = false
+                                        onNavigateToDay(target)
+                                    }
+                                } else {
+                                    onNavigateToDay(target)
+                                }
+                            }
+                        }
                     ) {
                         Icon(
                             Icons.AutoMirrored.Outlined.KeyboardArrowRight,
@@ -244,7 +379,8 @@ fun DayJournalScreen(
                 .padding(padding)
         ) {
             val expenseTabTitle = if (dayExpenses.isEmpty()) "Expenses" else "Expenses (${dayExpenses.size})"
-            val mediaTabTitle = if (mediaItems.isEmpty()) "Photos & Map" else "Photos & Map (${mediaItems.size})"
+            val diaryTabTitle = if (dayLinks.isEmpty()) "Diary" else "Diary (${dayLinks.size})"
+            val mediaTabTitle = if (mediaItems.isEmpty()) "Photos" else "Photos (${mediaItems.size})"
 
             TabRow(
                 selectedTabIndex = selectedTab,
@@ -257,7 +393,7 @@ fun DayJournalScreen(
                     )
                 }
             ) {
-                listOf(expenseTabTitle, mediaTabTitle).forEachIndexed { idx, label ->
+                listOf(expenseTabTitle, diaryTabTitle, mediaTabTitle).forEachIndexed { idx, label ->
                     Tab(
                         selected = selectedTab == idx,
                         onClick = { selectedTab = idx },
@@ -265,7 +401,9 @@ fun DayJournalScreen(
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.titleSmall,
-                                color = if (selectedTab == idx) p.terracotta else p.inkMuted
+                                color = if (selectedTab == idx) p.terracotta else p.inkMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     )
@@ -286,6 +424,57 @@ fun DayJournalScreen(
                     onUpdateDayCountries = onUpdateDayCountries,
                     onAddExpense = onAddExpense,
                     onEditExpense = onEditExpense
+                )
+                1 -> DiaryDayTab(
+                    diaryText = diaryText,
+                    diaryLoaded = diaryLoaded,
+                    diaryDirty = diaryDirty,
+                    diarySaving = diarySaving,
+                    exportingDocx = exportingDocx,
+                    dayLinks = dayLinks,
+                    onDiaryChange = {
+                        diaryText = it
+                        diaryDirty = true
+                    },
+                    onSaveNow = {
+                        scope.launch {
+                            diarySaving = true
+                            diaryRepository.saveDiary(trip.id, localDate, diaryText)
+                            diaryDirty = false
+                            diarySaving = false
+                            onShowMessage("Diary saved")
+                        }
+                    },
+                    onExportDocx = {
+                        val fileName = DocxDiaryExporter.suggestedFileName(
+                            tripTitle = trip.name,
+                            dayDate = localDate
+                        )
+                        exportDayDocxLauncher.launch(fileName)
+                    },
+                    onLinkFile = {
+                        relinkingTarget = null
+                        linkDocLauncher.launch(LINKABLE_DOCUMENT_MIME_TYPES)
+                    },
+                    onLinkUrl = {
+                        urlEditTarget = null
+                        showUrlDialog = true
+                    },
+                    onOpenLink = { link ->
+                        scope.launch {
+                            when (val res = diaryRepository.openDiaryLink(context, link)) {
+                                OpenLinkResult.Opened -> Unit
+                                is OpenLinkResult.BrokenLink -> brokenLinkPrompt = link to res.reason
+                                is OpenLinkResult.NoAppInstalled -> onShowMessage(res.message)
+                            }
+                        }
+                    },
+                    onUnlink = { link ->
+                        scope.launch {
+                            diaryRepository.deleteLink(link.id)
+                            onShowMessage("Removed \"${link.displayName}\"")
+                        }
+                    }
                 )
                 else -> MediaAndMapDayTab(
                     hasMediaPerm = hasMediaPerm,
@@ -320,6 +509,281 @@ fun DayJournalScreen(
             },
             onDismiss = { viewerIndex = null }
         )
+    }
+
+    if (showUrlDialog) {
+        val editing = urlEditTarget
+        LinkWebUrlDialog(
+            initialLabel = editing?.displayName.orEmpty(),
+            initialUrl = editing?.uriString.orEmpty(),
+            title = if (editing != null) "Edit Cloud Share URL" else "Link Cloud Share URL",
+            onDismiss = {
+                showUrlDialog = false
+                urlEditTarget = null
+            },
+            onSave = { label, url ->
+                showUrlDialog = false
+                urlEditTarget = null
+                scope.launch {
+                    val saved = diaryRepository.linkWebUrl(
+                        tripId = trip.id,
+                        dayDate = localDate,
+                        label = label,
+                        rawUrl = url,
+                        replacingLinkId = editing?.id
+                    )
+                    onShowMessage(if (editing != null) "Updated \"${saved.displayName}\"" else "Linked \"${saved.displayName}\"")
+                }
+            }
+        )
+    }
+
+    brokenLinkPrompt?.let { (brokenLink, reason) ->
+        BrokenLinkRelinkDialog(
+            link = brokenLink,
+            reason = reason,
+            onRelink = {
+                brokenLinkPrompt = null
+                if (brokenLink.isWebUrl) {
+                    urlEditTarget = brokenLink
+                    showUrlDialog = true
+                } else {
+                    relinkingTarget = brokenLink
+                    linkDocLauncher.launch(LINKABLE_DOCUMENT_MIME_TYPES)
+                }
+            },
+            onRemove = {
+                brokenLinkPrompt = null
+                scope.launch {
+                    diaryRepository.deleteLink(brokenLink.id)
+                    onShowMessage("Removed \"${brokenLink.displayName}\"")
+                }
+            },
+            onDismiss = { brokenLinkPrompt = null }
+        )
+    }
+}
+
+@Composable
+private fun DiaryDayTab(
+    diaryText: String,
+    diaryLoaded: Boolean,
+    diaryDirty: Boolean,
+    diarySaving: Boolean,
+    exportingDocx: Boolean,
+    dayLinks: List<DiaryLinkEntity>,
+    onDiaryChange: (String) -> Unit,
+    onSaveNow: () -> Unit,
+    onExportDocx: () -> Unit,
+    onLinkFile: () -> Unit,
+    onLinkUrl: () -> Unit,
+    onOpenLink: (DiaryLinkEntity) -> Unit,
+    onUnlink: (DiaryLinkEntity) -> Unit
+) {
+    val p = LocalTravelPalette.current
+    val statusText = when {
+        !diaryLoaded -> "Loading..."
+        diarySaving -> "Saving..."
+        diaryDirty -> "Unsaved changes"
+        diaryText.isNotBlank() -> "Saved locally"
+        else -> "Auto-saves as you write"
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item(key = "diary_editor_card") {
+            BoardingPassCard(showTopAccent = true) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Outlined.Book,
+                                contentDescription = null,
+                                tint = p.terracotta,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "DAILY DIARY",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = p.inkMuted
+                            )
+                        }
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (diaryDirty) p.terracotta else p.inkMuted
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    OutlinedTextField(
+                        value = diaryText,
+                        onValueChange = onDiaryChange,
+                        enabled = diaryLoaded,
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 6,
+                        maxLines = 14,
+                        placeholder = {
+                            Text(
+                                "Write today's highlights, favorite places, food notes, or travel reflections...",
+                                color = p.inkMuted.copy(alpha = 0.7f)
+                            )
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = p.terracotta,
+                            unfocusedBorderColor = p.hairline,
+                            focusedContainerColor = p.paperBase,
+                            unfocusedContainerColor = p.paperBase
+                        )
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(
+                            enabled = diaryLoaded && !diarySaving && diaryDirty,
+                            onClick = onSaveNow
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Save,
+                                contentDescription = null,
+                                tint = if (diaryDirty) p.terracotta else p.inkMuted,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (diarySaving) "Saving..." else "Save Now",
+                                color = if (diaryDirty) p.terracotta else p.inkMuted
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item(key = "docx_export_and_link_card") {
+            BoardingPassCard {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "EXPORT & CLOUD DRIVE LINKING",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = p.inkMuted
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Save this day's diary & expenses as a formatted Word (.docx) file to Google Drive, OneDrive, or device storage — or link an existing document.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = p.inkMuted
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = onExportDocx,
+                        enabled = !exportingDocx && diaryLoaded,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = p.terracotta),
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        if (exportingDocx) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Exporting...", color = Color.White)
+                        } else {
+                            Icon(
+                                imageVector = Icons.Outlined.Description,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Export Day (.docx)", color = Color.White)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onLinkFile,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Description,
+                                contentDescription = null,
+                                tint = p.terracotta,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Link File", color = p.terracotta, maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = onLinkUrl,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Link,
+                                contentDescription = null,
+                                tint = p.olive,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Link URL", color = p.olive, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (dayLinks.isNotEmpty()) {
+            item(key = "linked_docs_header") {
+                Text(
+                    text = "LINKED DOCUMENTS (${dayLinks.size})",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = p.inkMuted,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+            items(dayLinks, key = { "link_${it.id}" }) { link ->
+                LinkedDiaryRow(
+                    link = link,
+                    showDayScope = false,
+                    onOpen = { onOpenLink(link) },
+                    onUnlink = { onUnlink(link) }
+                )
+            }
+        } else {
+            item(key = "no_links_hint") {
+                Text(
+                    text = "No documents linked to this day yet. Link .docx, .pdf, .txt, .md, Google Docs, or paste a share link.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = p.inkMuted,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
+        }
+
+        item { Spacer(modifier = Modifier.height(24.dp)) }
     }
 }
 
@@ -367,7 +831,7 @@ private fun ExpensesDayTab(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "COUNTRIES FOR THIS DAY (OPTIONAL)",
+                                text = "COUNTRIES/REGIONS FOR THIS DAY (OPTIONAL)",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = p.inkMuted
                             )
@@ -387,7 +851,7 @@ private fun ExpensesDayTab(
                             ) {
                                 Text(
                                     text = if (selectedDayCountries.isEmpty()) {
-                                        "All trip countries (optional)"
+                                        "All trip countries/regions (optional)"
                                     } else {
                                         selectedDayCountries.joinToString(", ") { "${it.flagEmoji} ${it.name}" }
                                     },
@@ -397,7 +861,7 @@ private fun ExpensesDayTab(
                                 )
                                 Icon(
                                     imageVector = Icons.Outlined.ArrowDropDown,
-                                    contentDescription = "Select countries for this day",
+                                    contentDescription = "Select countries/regions for this day",
                                     tint = p.inkMuted
                                 )
                             }

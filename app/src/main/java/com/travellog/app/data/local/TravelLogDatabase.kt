@@ -16,9 +16,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CountryEntity::class,
         ExchangeRateEntity::class,
         MediaLocationCacheEntity::class,
-        ImportedMediaEntity::class
+        ImportedMediaEntity::class,
+        DayDiaryEntity::class,
+        DiaryLinkEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class TravelLogDatabase : RoomDatabase() {
@@ -28,6 +30,7 @@ abstract class TravelLogDatabase : RoomDatabase() {
     abstract fun exchangeRateDao(): ExchangeRateDao
     abstract fun mediaLocationCacheDao(): MediaLocationCacheDao
     abstract fun importedMediaDao(): ImportedMediaDao
+    abstract fun diaryDao(): DiaryDao
 
     companion object {
         val MIGRATION_3_4 = object : Migration(3, 4) {
@@ -93,6 +96,47 @@ abstract class TravelLogDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `day_diaries` (
+                        `tripId` INTEGER NOT NULL,
+                        `dayDate` TEXT NOT NULL,
+                        `content` TEXT NOT NULL,
+                        `updatedAtEpochMs` INTEGER NOT NULL,
+                        PRIMARY KEY(`tripId`, `dayDate`),
+                        FOREIGN KEY(`tripId`) REFERENCES `trips`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_day_diaries_tripId` ON `day_diaries` (`tripId`)"
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `diary_links` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `tripId` INTEGER NOT NULL,
+                        `dayDate` TEXT,
+                        `displayName` TEXT NOT NULL,
+                        `uriString` TEXT NOT NULL,
+                        `mimeType` TEXT NOT NULL,
+                        `isWebUrl` INTEGER NOT NULL,
+                        `linkedAtEpochMs` INTEGER NOT NULL,
+                        FOREIGN KEY(`tripId`) REFERENCES `trips`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_diary_links_tripId` ON `diary_links` (`tripId`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_diary_links_tripId_dayDate` ON `diary_links` (`tripId`, `dayDate`)"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: TravelLogDatabase? = null
 
@@ -103,7 +147,7 @@ abstract class TravelLogDatabase : RoomDatabase() {
                     TravelLogDatabase::class.java,
                     "travel_log.db"
                 )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

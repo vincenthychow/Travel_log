@@ -172,6 +172,49 @@ data class ImportedMediaEntity(
     val importedAtEpochMs: Long = System.currentTimeMillis()
 )
 
+@Entity(
+    tableName = "day_diaries",
+    primaryKeys = ["tripId", "dayDate"],
+    foreignKeys = [
+        ForeignKey(
+            entity = TripEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["tripId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("tripId")]
+)
+data class DayDiaryEntity(
+    val tripId: Long,
+    val dayDate: String, // ISO YYYY-MM-DD
+    val content: String,
+    val updatedAtEpochMs: Long = System.currentTimeMillis()
+)
+
+@Entity(
+    tableName = "diary_links",
+    foreignKeys = [
+        ForeignKey(
+            entity = TripEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["tripId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("tripId"), Index(value = ["tripId", "dayDate"])]
+)
+data class DiaryLinkEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val tripId: Long,
+    val dayDate: String? = null, // Non-null YYYY-MM-DD for day-level links, null for trip-level links
+    val displayName: String,
+    val uriString: String,       // SAF content URI or web URL
+    val mimeType: String,
+    val isWebUrl: Boolean = false,
+    val linkedAtEpochMs: Long = System.currentTimeMillis()
+)
+
 data class TripWithCountries(
     @Embedded val trip: TripEntity,
     @Relation(

@@ -38,7 +38,7 @@ class CurrencyRemoteDataSource(
                 lastError = e
             }
         }
-        throw lastError ?: IOException("Unable to fetch country currency catalog")
+        throw lastError ?: IOException("Unable to fetch country/region currency catalog")
     }
 
     suspend fun fetchUsdRates(): Pair<String, List<ExchangeRateEntity>> = withContext(Dispatchers.IO) {

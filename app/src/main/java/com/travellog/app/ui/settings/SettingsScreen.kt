@@ -231,7 +231,7 @@ fun SettingsScreen(
                     } else "Never"
 
                     Text(
-                        text = "${allCountries.size} countries · $ratesCount currencies · Source: ${settings.currencySourceLabel}",
+                        text = "${allCountries.size} countries/regions · $ratesCount currencies · Source: ${settings.currencySourceLabel}",
                         style = MaterialTheme.typography.bodySmall,
                         color = p.inkMuted
                     )
@@ -261,7 +261,7 @@ fun SettingsScreen(
                                 refreshStatusMsg = null
                                 currencyRepository.forceRefresh()
                                     .onSuccess { rep ->
-                                        refreshStatusMsg = "Updated ${rep.countriesCount} countries & ${rep.ratesCount} rates (${rep.sourceLabel})."
+                                        refreshStatusMsg = "Updated ${rep.countriesCount} countries/regions & ${rep.ratesCount} rates (${rep.sourceLabel})."
                                     }
                                     .onFailure {
                                         refreshStatusMsg = "Update failed: ${it.message ?: "Check connection"}"
