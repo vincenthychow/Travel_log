@@ -361,7 +361,7 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Create your first trip with up to 10 countries/regions, sync dates to Google Calendar, and bring together expenses, diaries, photos & route maps day by day.",
+                                text = "Create your first trip with up to 10 countries/regions, sync dates to Google Calendar, and bring together expenses, diaries, photos & routes day by day.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = p.inkMuted
                             )

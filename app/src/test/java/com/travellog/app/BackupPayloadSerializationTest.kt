@@ -9,6 +9,7 @@ import com.travellog.app.data.backup.BackupSettings
 import com.travellog.app.data.backup.BackupTrip
 import com.travellog.app.data.backup.BackupTripCountry
 import com.travellog.app.data.backup.BackupTripDayCountry
+import com.travellog.app.data.backup.BackupTripDayThumbnail
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -92,6 +93,14 @@ class BackupPayloadSerializationTest {
                     isWebUrl = false,
                     linkedAtEpochMs = 1_766_190_000_000L
                 )
+            ),
+            tripDayThumbnails = listOf(
+                BackupTripDayThumbnail(
+                    tripId = 7L,
+                    localDate = "2026-12-20",
+                    mediaUri = "file:///data/user/0/com.travellog.app/files/imported_media/imp_abc123.jpg",
+                    updatedAtEpochMs = 1_766_195_000_000L
+                )
             )
         )
 
@@ -116,5 +125,6 @@ class BackupPayloadSerializationTest {
         val decoded = codec.decodeFromString<BackupPayload>(legacyJson)
         assertEquals(emptyList<BackupDayDiary>(), decoded.dayDiaries)
         assertEquals(emptyList<BackupDiaryLink>(), decoded.diaryLinks)
+        assertEquals(emptyList<BackupTripDayThumbnail>(), decoded.tripDayThumbnails)
     }
 }

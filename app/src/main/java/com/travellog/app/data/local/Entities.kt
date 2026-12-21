@@ -215,6 +215,33 @@ data class DiaryLinkEntity(
     val linkedAtEpochMs: Long = System.currentTimeMillis()
 )
 
+@Entity(
+    tableName = "trip_day_thumbnails",
+    primaryKeys = ["tripId", "localDate"],
+    foreignKeys = [
+        ForeignKey(
+            entity = TripEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["tripId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("tripId")]
+)
+data class DayThumbnailEntity(
+    val tripId: Long,
+    val localDate: String,
+    val mediaUri: String,
+    val updatedAtEpochMs: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "place_name_cache")
+data class PlaceNameCacheEntity(
+    @PrimaryKey val coordKey: String,
+    val placeName: String,
+    val updatedAtEpochMs: Long = System.currentTimeMillis()
+)
+
 data class TripWithCountries(
     @Embedded val trip: TripEntity,
     @Relation(

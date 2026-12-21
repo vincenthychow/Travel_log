@@ -15,7 +15,8 @@ data class BackupPayload(
     val importedMedia: List<BackupImportedMedia> = emptyList(),
     val cameraMedia: List<BackupImportedMedia> = emptyList(),
     val dayDiaries: List<BackupDayDiary> = emptyList(),
-    val diaryLinks: List<BackupDiaryLink> = emptyList()
+    val diaryLinks: List<BackupDiaryLink> = emptyList(),
+    val tripDayThumbnails: List<BackupTripDayThumbnail> = emptyList()
 )
 
 @Serializable
@@ -101,4 +102,12 @@ data class BackupDiaryLink(
     val mimeType: String,
     val isWebUrl: Boolean = false,
     val linkedAtEpochMs: Long = 0L
+)
+
+@Serializable
+data class BackupTripDayThumbnail(
+    val tripId: Long,
+    val localDate: String,
+    val mediaUri: String,
+    val updatedAtEpochMs: Long = 0L
 )

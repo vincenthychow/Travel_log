@@ -18,9 +18,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         MediaLocationCacheEntity::class,
         ImportedMediaEntity::class,
         DayDiaryEntity::class,
-        DiaryLinkEntity::class
+        DiaryLinkEntity::class,
+        DayThumbnailEntity::class,
+        PlaceNameCacheEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 abstract class TravelLogDatabase : RoomDatabase() {
@@ -31,6 +33,7 @@ abstract class TravelLogDatabase : RoomDatabase() {
     abstract fun mediaLocationCacheDao(): MediaLocationCacheDao
     abstract fun importedMediaDao(): ImportedMediaDao
     abstract fun diaryDao(): DiaryDao
+    abstract fun placeNameCacheDao(): PlaceNameCacheDao
 
     companion object {
         val MIGRATION_3_4 = object : Migration(3, 4) {
@@ -137,6 +140,36 @@ abstract class TravelLogDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `trip_day_thumbnails` (
+                        `tripId` INTEGER NOT NULL,
+                        `localDate` TEXT NOT NULL,
+                        `mediaUri` TEXT NOT NULL,
+                        `updatedAtEpochMs` INTEGER NOT NULL,
+                        PRIMARY KEY(`tripId`, `localDate`),
+                        FOREIGN KEY(`tripId`) REFERENCES `trips`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_trip_day_thumbnails_tripId` ON `trip_day_thumbnails` (`tripId`)"
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `place_name_cache` (
+                        `coordKey` TEXT NOT NULL,
+                        `placeName` TEXT NOT NULL,
+                        `updatedAtEpochMs` INTEGER NOT NULL,
+                        PRIMARY KEY(`coordKey`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: TravelLogDatabase? = null
 
@@ -147,7 +180,7 @@ abstract class TravelLogDatabase : RoomDatabase() {
                     TravelLogDatabase::class.java,
                     "travel_log.db"
                 )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

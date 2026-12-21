@@ -79,6 +79,7 @@ import com.travellog.app.data.repository.DayMediaItem
 import com.travellog.app.data.repository.DiaryRepository
 import com.travellog.app.data.repository.MediaRepository
 import com.travellog.app.data.repository.OpenLinkResult
+import com.travellog.app.data.repository.PlaceNameResolver
 import com.travellog.app.domain.CurrencyConverter
 import com.travellog.app.domain.DocxDiaryExporter
 import com.travellog.app.domain.RouteClusterer
@@ -87,7 +88,8 @@ import com.travellog.app.domain.TripExpenseFilter
 import com.travellog.app.ui.components.BoardingPassCard
 import com.travellog.app.ui.components.BrokenLinkRelinkDialog
 import com.travellog.app.ui.components.CountryStampChip
-import com.travellog.app.ui.components.EditorialRouteMapCard
+import com.travellog.app.ui.components.DayThumbnailPickerDialog
+import com.travellog.app.ui.components.EditorialRouteCard
 import com.travellog.app.ui.components.GenericTravelCoverArt
 import com.travellog.app.ui.components.LINKABLE_DOCUMENT_MIME_TYPES
 import com.travellog.app.ui.components.LinkWebUrlDialog
@@ -99,6 +101,7 @@ import com.travellog.app.ui.components.categoryVisual
 import com.travellog.app.ui.components.sceneForTrip
 import com.travellog.app.ui.home.sumInHome
 import com.travellog.app.ui.theme.LocalTravelPalette
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -110,6 +113,10 @@ fun TripDetailScreen(
     today: String = TimezoneClock.todayLocalDate(),
     mediaRepository: MediaRepository,
     diaryRepository: DiaryRepository,
+    placeNameResolver: PlaceNameResolver,
+    dayThumbnails: Map<String, String> = emptyMap(),
+    onSelectDayThumbnail: (String, String) -> Unit = { _, _ -> },
+    onClearDayThumbnail: (String) -> Unit = {},
     onBack: () -> Unit,
     onEditTrip: () -> Unit,
     onDeleteTrip: () -> Unit,
@@ -130,6 +137,7 @@ fun TripDetailScreen(
 
     var summaryExpanded by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var thumbnailPickerDay by remember { mutableStateOf<Pair<Int, String>?>(null) }
     var exportingDocx by remember { mutableStateOf(false) }
     var showUrlDialog by remember { mutableStateOf(false) }
     var urlEditTarget by remember { mutableStateOf<DiaryLinkEntity?>(null) }
@@ -533,12 +541,13 @@ fun TripDetailScreen(
             }
 
             if (geotaggedStops.isNotEmpty()) {
-                item(key = "trip_route_map") {
+                item(key = "trip_route_text") {
                     val dayCountWithGps = geotaggedStops.map { it.localDate }.distinct().size
-                    EditorialRouteMapCard(
-                        title = "Trip Route Map",
-                        subtitle = "${geotaggedStops.size} location stop(s) across $dayCountWithGps day(s) from Camera GPS",
+                    EditorialRouteCard(
+                        title = "Trip Route",
+                        subtitle = "${geotaggedStops.size} geotagged stop(s) across $dayCountWithGps day(s)",
                         stops = geotaggedStops,
+                        placeNameResolver = placeNameResolver,
                         dayLabelMap = dayNumberMap
                     )
                 }
@@ -739,15 +748,42 @@ fun TripDetailScreen(
                             .padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val firstDayPhoto = dayMedia.firstOrNull()?.contentUri
-                        if (firstDayPhoto != null) {
-                            PolaroidFrame(
-                                photoUri = firstDayPhoto,
-                                fallbackScene = sceneForTrip(trip.id, offset = dayNum),
-                                rotationDegrees = if (dayNum % 2 == 0) 2.5f else -2.5f,
-                                badgeText = "D$dayNum",
-                                modifier = Modifier.size(62.dp)
-                            )
+                        val savedCustomUri = dayThumbnails[dayIso]?.takeIf { uriStr ->
+                            !uriStr.startsWith("file://") ||
+                                (android.net.Uri.parse(uriStr).path?.let { File(it).exists() } ?: false)
+                        }
+                        val defaultPhotoUri = dayMedia.firstOrNull { !it.isVideo }?.contentUri
+                            ?: dayMedia.firstOrNull()?.contentUri
+                        val displayThumbnailUri = savedCustomUri ?: defaultPhotoUri
+                        if (displayThumbnailUri != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(62.dp)
+                                    .clickable { thumbnailPickerDay = dayNum to dayIso }
+                            ) {
+                                PolaroidFrame(
+                                    photoUri = displayThumbnailUri,
+                                    fallbackScene = sceneForTrip(trip.id, offset = dayNum),
+                                    rotationDegrees = if (dayNum % 2 == 0) 2.5f else -2.5f,
+                                    badgeText = "D$dayNum",
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .size(20.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.Black.copy(alpha = 0.62f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Edit,
+                                        contentDescription = "Change day thumbnail",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                }
+                            }
                         } else {
                             PassportStampBadge(
                                 dayNumber = dayNum,
@@ -892,6 +928,36 @@ fun TripDetailScreen(
                 }
             },
             onDismiss = { brokenLinkPrompt = null }
+        )
+    }
+
+    thumbnailPickerDay?.let { (dayNum, dayIso) ->
+        val dayMedia = mediaByDay[dayIso].orEmpty()
+        val hasCustomThumbnail = dayThumbnails[dayIso] != null
+        DayThumbnailPickerDialog(
+            dayNumber = dayNum,
+            localDate = dayIso,
+            currentThumbnailUri = dayThumbnails[dayIso]
+                ?: dayMedia.firstOrNull { !it.isVideo }?.contentUri
+                ?: dayMedia.firstOrNull()?.contentUri,
+            initialDayMedia = dayMedia,
+            hasMediaPermission = hasMediaPerm,
+            mediaRepository = mediaRepository,
+            onSelectThumbnail = { uri ->
+                onSelectDayThumbnail(dayIso, uri)
+                thumbnailPickerDay = null
+                onShowMessage("Day thumbnail updated")
+            },
+            onResetDefault = if (hasCustomThumbnail) {
+                {
+                    onClearDayThumbnail(dayIso)
+                    thumbnailPickerDay = null
+                    onShowMessage("Day thumbnail reset to default")
+                }
+            } else {
+                null
+            },
+            onDismiss = { thumbnailPickerDay = null }
         )
     }
 }

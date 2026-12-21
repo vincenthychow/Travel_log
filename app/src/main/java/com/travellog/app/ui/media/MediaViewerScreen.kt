@@ -20,7 +20,9 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -64,6 +66,8 @@ import java.io.File
 fun MediaViewerDialog(
     items: List<DayMediaItem>,
     initialIndex: Int,
+    currentDayThumbnailUri: String? = null,
+    onSetAsDayThumbnail: ((String) -> Unit)? = null,
     onDeleteImported: ((Long) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
@@ -136,6 +140,24 @@ fun MediaViewerDialog(
 
                 if (currentItem != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (onSetAsDayThumbnail != null && !currentItem.isVideo) {
+                            val isCurrentCover = currentItem.contentUri == currentDayThumbnailUri
+                            TextButton(
+                                onClick = { onSetAsDayThumbnail(currentItem.contentUri) }
+                            ) {
+                                Icon(
+                                    imageVector = if (isCurrentCover) Icons.Outlined.Check else Icons.Outlined.Image,
+                                    contentDescription = null,
+                                    tint = if (isCurrentCover) Color(0xFFD4A765) else Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = if (isCurrentCover) "Cover" else "Set Cover",
+                                    color = if (isCurrentCover) Color(0xFFD4A765) else Color.White
+                                )
+                            }
+                        }
                         if (currentItem.isImported && currentItem.importedId != null && onDeleteImported != null) {
                             IconButton(onClick = { pendingDeleteId = currentItem.importedId }) {
                                 Icon(

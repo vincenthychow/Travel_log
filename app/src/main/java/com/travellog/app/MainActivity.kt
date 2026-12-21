@@ -179,6 +179,8 @@ private fun TravelLogRoot(
                         val tripExpenses = remember(allExpenses, tripId) {
                             allExpenses.filter { it.tripId == tripId }
                         }
+                        val dayThumbnails by container.tripRepository.observeDayThumbnails(tripId)
+                            .collectAsStateWithLifecycle(initialValue = emptyMap())
 
                         TripDetailScreen(
                             tripWithCountries = tripWithCountries,
@@ -188,6 +190,18 @@ private fun TravelLogRoot(
                             today = today,
                             mediaRepository = container.mediaRepository,
                             diaryRepository = container.diaryRepository,
+                            placeNameResolver = container.placeNameResolver,
+                            dayThumbnails = dayThumbnails,
+                            onSelectDayThumbnail = { dayIso, uri ->
+                                scope.launch {
+                                    container.tripRepository.setDayThumbnail(tripId, dayIso, uri)
+                                }
+                            },
+                            onClearDayThumbnail = { dayIso ->
+                                scope.launch {
+                                    container.tripRepository.clearDayThumbnail(tripId, dayIso)
+                                }
+                            },
                             onBack = { navController.popBackStack() },
                             onEditTrip = { navController.navigate("trip_editor/$tripId") },
                             onDeleteTrip = {
@@ -231,6 +245,8 @@ private fun TravelLogRoot(
                             allExpenses.filter { it.tripId == tripId && it.localDate == localDate }
                                 .sortedWith(compareBy({ it.localTime }, { it.id }))
                         }
+                        val dayThumbnailUri by container.tripRepository.observeDayThumbnail(tripId, localDate)
+                            .collectAsStateWithLifecycle(initialValue = null)
                         DayJournalScreen(
                             tripWithCountries = tripWithCountries,
                             localDate = localDate,
@@ -240,6 +256,18 @@ private fun TravelLogRoot(
                             today = today,
                             mediaRepository = container.mediaRepository,
                             diaryRepository = container.diaryRepository,
+                            placeNameResolver = container.placeNameResolver,
+                            dayThumbnailUri = dayThumbnailUri,
+                            onSetDayThumbnail = { uri ->
+                                scope.launch {
+                                    container.tripRepository.setDayThumbnail(tripId, localDate, uri)
+                                }
+                            },
+                            onClearThumbnailByUri = { uri ->
+                                scope.launch {
+                                    container.tripRepository.clearThumbnailsForMediaUri(uri)
+                                }
+                            },
                             onBack = { navController.popBackStack() },
                             onNavigateToDay = { nextDate ->
                                 navController.navigate("day_journal/$tripId/$nextDate") {
