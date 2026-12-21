@@ -26,14 +26,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -42,6 +47,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,23 +66,32 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
+import com.travellog.app.data.local.DiaryLinkEntity
 import com.travellog.app.data.local.ExpenseEntity
 import com.travellog.app.data.local.TripWithCountries
 import com.travellog.app.data.repository.DayMediaItem
+import com.travellog.app.data.repository.DiaryRepository
 import com.travellog.app.data.repository.MediaRepository
+import com.travellog.app.data.repository.OpenLinkResult
 import com.travellog.app.domain.CurrencyConverter
+import com.travellog.app.domain.DocxDiaryExporter
 import com.travellog.app.domain.RouteClusterer
 import com.travellog.app.domain.TimezoneClock
 import com.travellog.app.domain.TripExpenseFilter
 import com.travellog.app.ui.components.BoardingPassCard
+import com.travellog.app.ui.components.BrokenLinkRelinkDialog
 import com.travellog.app.ui.components.CountryStampChip
 import com.travellog.app.ui.components.EditorialRouteMapCard
 import com.travellog.app.ui.components.GenericTravelCoverArt
+import com.travellog.app.ui.components.LINKABLE_DOCUMENT_MIME_TYPES
+import com.travellog.app.ui.components.LinkWebUrlDialog
+import com.travellog.app.ui.components.LinkedDiaryRow
 import com.travellog.app.ui.components.PassportStampBadge
 import com.travellog.app.ui.components.PerforatedDivider
 import com.travellog.app.ui.components.PolaroidFrame
@@ -94,6 +109,7 @@ fun TripDetailScreen(
     usdRates: Map<String, Double>,
     today: String = TimezoneClock.todayLocalDate(),
     mediaRepository: MediaRepository,
+    diaryRepository: DiaryRepository,
     onBack: () -> Unit,
     onEditTrip: () -> Unit,
     onDeleteTrip: () -> Unit,
@@ -102,6 +118,7 @@ fun TripDetailScreen(
     onShowMessage: (String) -> Unit = {}
 ) {
     val p = LocalTravelPalette.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val trip = tripWithCountries.trip
     val days = remember(trip.startDate, trip.endDate) {
@@ -113,11 +130,71 @@ fun TripDetailScreen(
 
     var summaryExpanded by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var exportingDocx by remember { mutableStateOf(false) }
+    var showUrlDialog by remember { mutableStateOf(false) }
+    var urlEditTarget by remember { mutableStateOf<DiaryLinkEntity?>(null) }
+    var relinkingTarget by remember { mutableStateOf<DiaryLinkEntity?>(null) }
+    var brokenLinkPrompt by remember { mutableStateOf<Pair<DiaryLinkEntity, String>?>(null) }
+
+    val tripDiaries by diaryRepository.observeDiariesForTrip(trip.id)
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val tripLinks by diaryRepository.observeLinksForTrip(trip.id)
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val diariesByDate = remember(tripDiaries) {
+        tripDiaries.associate { it.dayDate to it.content }
+    }
+    val linkCountsByDate = remember(tripLinks) {
+        tripLinks.filter { !it.dayDate.isNullOrBlank() }.groupingBy { it.dayDate!! }.eachCount()
+    }
+
     var hasMediaPerm by remember { mutableStateOf(mediaRepository.hasMediaPermission()) }
     var importingMedia by remember { mutableStateOf(false) }
     var tripMedia by remember { mutableStateOf<List<DayMediaItem>>(emptyList()) }
     val importedMedia by mediaRepository.observeImportedMedia()
         .collectAsStateWithLifecycle(initialValue = emptyList())
+
+    val exportTripDocxLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(DocxDiaryExporter.DOCX_MIME_TYPE)
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                exportingDocx = true
+                val doc = DocxDiaryExporter.buildFullTripDocument(
+                    tripWithCountries = tripWithCountries,
+                    diariesByDate = diariesByDate,
+                    tripExpenses = expenses,
+                    homeCurrencyCode = homeCurrencyCode,
+                    usdRates = usdRates
+                )
+                diaryRepository.exportDocxToUri(uri, doc)
+                    .onSuccess {
+                        onShowMessage("Exported full trip diary (.docx)")
+                    }
+                    .onFailure { err ->
+                        onShowMessage("Export failed: ${err.message ?: "Unable to write file"}")
+                    }
+                exportingDocx = false
+            }
+        }
+    }
+
+    val linkDocLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        val target = relinkingTarget
+        relinkingTarget = null
+        if (uri != null) {
+            scope.launch {
+                val saved = diaryRepository.linkSafDocument(
+                    tripId = trip.id,
+                    dayDate = target?.dayDate,
+                    uri = uri,
+                    replacingLinkId = target?.id
+                )
+                onShowMessage(if (target != null) "Re-linked \"${saved.displayName}\"" else "Linked \"${saved.displayName}\"")
+            }
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -467,6 +544,146 @@ fun TripDetailScreen(
                 }
             }
 
+            item(key = "trip_diary_docs") {
+                val writtenDaysCount = tripDiaries.count { it.content.isNotBlank() }
+                val summaryMeta = buildList {
+                    if (writtenDaysCount > 0) {
+                        add("$writtenDaysCount diary ${if (writtenDaysCount == 1) "day" else "days"}")
+                    }
+                    if (tripLinks.isNotEmpty()) {
+                        add("${tripLinks.size} linked ${if (tripLinks.size == 1) "doc" else "docs"}")
+                    }
+                }.joinToString(" · ").ifEmpty { "Write daily notes in Day View, export .docx, or link cloud docs" }
+
+                BoardingPassCard {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Outlined.Book,
+                                contentDescription = null,
+                                tint = p.terracotta,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "TRIP DIARY & CLOUD DOCS",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = p.inkMuted
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = summaryMeta,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = p.inkMuted
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(
+                            onClick = {
+                                val fileName = DocxDiaryExporter.suggestedFileName(
+                                    tripTitle = trip.name,
+                                    startDate = trip.startDate,
+                                    endDate = trip.endDate
+                                )
+                                exportTripDocxLauncher.launch(fileName)
+                            },
+                            enabled = !exportingDocx,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = p.terracotta),
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            if (exportingDocx) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    color = Color.White,
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Exporting...", color = Color.White)
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.Description,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Export Full Trip (.docx)", color = Color.White)
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    relinkingTarget = null
+                                    linkDocLauncher.launch(LINKABLE_DOCUMENT_MIME_TYPES)
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Description,
+                                    contentDescription = null,
+                                    tint = p.terracotta,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Link File", color = p.terracotta, maxLines = 1)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    urlEditTarget = null
+                                    showUrlDialog = true
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Link,
+                                    contentDescription = null,
+                                    tint = p.olive,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Link URL", color = p.olive, maxLines = 1)
+                            }
+                        }
+
+                        if (tripLinks.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                tripLinks.forEach { link ->
+                                    LinkedDiaryRow(
+                                        link = link,
+                                        showDayScope = true,
+                                        onOpen = {
+                                            scope.launch {
+                                                when (val res = diaryRepository.openDiaryLink(context, link)) {
+                                                    OpenLinkResult.Opened -> Unit
+                                                    is OpenLinkResult.BrokenLink -> brokenLinkPrompt = link to res.reason
+                                                    is OpenLinkResult.NoAppInstalled -> onShowMessage(res.message)
+                                                }
+                                            }
+                                        },
+                                        onUnlink = {
+                                            scope.launch {
+                                                diaryRepository.deleteLink(link.id)
+                                                onShowMessage("Removed \"${link.displayName}\"")
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             item(key = "timeline_header") {
                 Row(
                     modifier = Modifier
@@ -512,6 +729,8 @@ fun TripDetailScreen(
                 val dayMedia = mediaByDay[dayIso].orEmpty()
                 val dayCountries = tripWithCountries.countriesForDay(dayIso)
                 val dayTotalHome = sumInHome(dayExpenses, homeCurrencyCode, usdRates)
+                val hasDayDiary = !diariesByDate[dayIso].isNullOrBlank()
+                val dayLinkCount = linkCountsByDate[dayIso] ?: 0
 
                 BoardingPassCard(onClick = { onOpenDay(dayIso) }) {
                     Row(
@@ -577,6 +796,23 @@ fun TripDetailScreen(
                                     Text(label, style = MaterialTheme.typography.labelSmall, color = p.inkMuted)
                                 }
                             }
+                            if (hasDayDiary || dayLinkCount > 0) {
+                                val diaryMeta = buildList {
+                                    if (hasDayDiary) add("Diary note")
+                                    if (dayLinkCount > 0) add("$dayLinkCount linked ${if (dayLinkCount == 1) "doc" else "docs"}")
+                                }.joinToString(" · ")
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Book,
+                                        contentDescription = null,
+                                        tint = p.olive,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(diaryMeta, style = MaterialTheme.typography.labelSmall, color = p.olive)
+                                }
+                            }
                         }
                     }
                 }
@@ -604,6 +840,58 @@ fun TripDetailScreen(
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
             }
+        )
+    }
+
+    if (showUrlDialog) {
+        val editing = urlEditTarget
+        LinkWebUrlDialog(
+            initialLabel = editing?.displayName.orEmpty(),
+            initialUrl = editing?.uriString.orEmpty(),
+            title = if (editing != null) "Edit Cloud Share URL" else "Link Cloud Share URL",
+            onDismiss = {
+                showUrlDialog = false
+                urlEditTarget = null
+            },
+            onSave = { label, url ->
+                showUrlDialog = false
+                urlEditTarget = null
+                scope.launch {
+                    val saved = diaryRepository.linkWebUrl(
+                        tripId = trip.id,
+                        dayDate = editing?.dayDate,
+                        label = label,
+                        rawUrl = url,
+                        replacingLinkId = editing?.id
+                    )
+                    onShowMessage(if (editing != null) "Updated \"${saved.displayName}\"" else "Linked \"${saved.displayName}\"")
+                }
+            }
+        )
+    }
+
+    brokenLinkPrompt?.let { (brokenLink, reason) ->
+        BrokenLinkRelinkDialog(
+            link = brokenLink,
+            reason = reason,
+            onRelink = {
+                brokenLinkPrompt = null
+                if (brokenLink.isWebUrl) {
+                    urlEditTarget = brokenLink
+                    showUrlDialog = true
+                } else {
+                    relinkingTarget = brokenLink
+                    linkDocLauncher.launch(LINKABLE_DOCUMENT_MIME_TYPES)
+                }
+            },
+            onRemove = {
+                brokenLinkPrompt = null
+                scope.launch {
+                    diaryRepository.deleteLink(brokenLink.id)
+                    onShowMessage("Removed \"${brokenLink.displayName}\"")
+                }
+            },
+            onDismiss = { brokenLinkPrompt = null }
         )
     }
 }

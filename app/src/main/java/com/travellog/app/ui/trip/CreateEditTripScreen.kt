@@ -253,13 +253,13 @@ fun CreateEditTripScreen(
                         TextButton(onClick = { showCountryPicker = true }) {
                             Icon(Icons.Outlined.Add, contentDescription = null, tint = p.terracotta, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Choose Countries", color = p.terracotta)
+                            Text("Choose Countries/Regions", color = p.terracotta)
                         }
                     }
 
                     if (selectedCountries.isEmpty()) {
                         Text(
-                            text = "Select 1 to 10 countries. Currencies for expenses will automatically match your destinations.",
+                            text = "Select 1 to 10 countries/regions. Currencies for expenses will automatically match your destinations.",
                             style = MaterialTheme.typography.bodySmall,
                             color = p.inkMuted
                         )
@@ -335,13 +335,13 @@ fun CreateEditTripScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "COUNTRIES BY DAY (OPTIONAL)",
+                                    text = "COUNTRIES/REGIONS BY DAY (OPTIONAL)",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = p.inkMuted
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "Optional: assign one or more trip countries to each day to filter expense currencies.",
+                                    text = "Optional: assign one or more trip countries/regions to each day to filter expense currencies.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = p.inkMuted
                                 )
@@ -382,7 +382,7 @@ fun CreateEditTripScreen(
                                             ) {
                                                 Text(
                                                     text = if (assignedCountries.isEmpty()) {
-                                                        "All trip countries (optional)"
+                                                        "All trip countries/regions (optional)"
                                                     } else {
                                                         assignedCountries.joinToString(", ") { "${it.flagEmoji} ${it.name}" }
                                                     },
@@ -392,7 +392,7 @@ fun CreateEditTripScreen(
                                                 )
                                                 Icon(
                                                     imageVector = Icons.Outlined.ArrowDropDown,
-                                                    contentDescription = "Choose countries for day ${idx + 1}",
+                                                    contentDescription = "Choose countries/regions for day ${idx + 1}",
                                                     tint = p.inkMuted
                                                 )
                                             }
@@ -583,7 +583,7 @@ fun CreateEditTripScreen(
                         return@Button
                     }
                     if (selectedCodes.isEmpty()) {
-                        validationError = "Please select at least 1 destination country."
+                        validationError = "Please select at least 1 destination country/region."
                         return@Button
                     }
                     if (existingTrip != null && outsideExpenses.isNotEmpty()) {

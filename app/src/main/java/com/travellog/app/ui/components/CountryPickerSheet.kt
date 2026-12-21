@@ -95,7 +95,7 @@ fun CountryPickerSheet(
                         color = p.inkPrimary
                     )
                     Text(
-                        text = "${selectedCodes.size} / $maxSelections countries selected",
+                        text = "${selectedCodes.size} / $maxSelections countries/regions selected",
                         style = MaterialTheme.typography.labelMedium,
                         color = if (selectedCodes.size >= maxSelections) p.terracotta else p.inkMuted
                     )
@@ -115,7 +115,7 @@ fun CountryPickerSheet(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search country (e.g. Japan, Switzerland)") },
+                placeholder = { Text("Search country/region (e.g. Japan, Switzerland)") },
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),

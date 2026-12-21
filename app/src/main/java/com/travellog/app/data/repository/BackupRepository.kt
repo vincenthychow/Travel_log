@@ -5,6 +5,8 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.room.withTransaction
 import com.travellog.app.BuildConfig
+import com.travellog.app.data.backup.BackupDayDiary
+import com.travellog.app.data.backup.BackupDiaryLink
 import com.travellog.app.data.backup.BackupExpense
 import com.travellog.app.data.backup.BackupImportedMedia
 import com.travellog.app.data.backup.BackupPayload
@@ -12,6 +14,8 @@ import com.travellog.app.data.backup.BackupSettings
 import com.travellog.app.data.backup.BackupTrip
 import com.travellog.app.data.backup.BackupTripCountry
 import com.travellog.app.data.backup.BackupTripDayCountry
+import com.travellog.app.data.local.DayDiaryEntity
+import com.travellog.app.data.local.DiaryLinkEntity
 import com.travellog.app.data.local.ExpenseEntity
 import com.travellog.app.data.local.ImportedMediaEntity
 import com.travellog.app.data.local.ThemeMode
@@ -114,12 +118,15 @@ class BackupRepository(
             val tripDao = database.tripDao()
             val expenseDao = database.expenseDao()
             val importedDao = database.importedMediaDao()
+            val diaryDao = database.diaryDao()
 
             val settings = prefs.current()
             val trips = tripDao.getAllTrips()
             val tripCountries = tripDao.getAllTripCountries()
             val tripDayCountries = tripDao.getAllTripDayCountries()
             val expenses = expenseDao.getAllExpenses()
+            val dayDiaries = diaryDao.getAllDiaries()
+            val diaryLinks = diaryDao.getAllLinks()
             val importedItems = importedDao.getAll().filter {
                 mediaRepository.importedFileFor(it.fileName).exists()
             }
@@ -229,7 +236,27 @@ class BackupRepository(
                         importedAtEpochMs = it.importedAtEpochMs
                     )
                 },
-                cameraMedia = cameraMediaMeta
+                cameraMedia = cameraMediaMeta,
+                dayDiaries = dayDiaries.map {
+                    BackupDayDiary(
+                        tripId = it.tripId,
+                        dayDate = it.dayDate,
+                        content = it.content,
+                        updatedAtEpochMs = it.updatedAtEpochMs
+                    )
+                },
+                diaryLinks = diaryLinks.map {
+                    BackupDiaryLink(
+                        id = it.id,
+                        tripId = it.tripId,
+                        dayDate = it.dayDate,
+                        displayName = it.displayName,
+                        uriString = it.uriString,
+                        mimeType = it.mimeType,
+                        isWebUrl = it.isWebUrl,
+                        linkedAtEpochMs = it.linkedAtEpochMs
+                    )
+                }
             )
 
             tempZip = File.createTempFile("tlog_export_", ".zip", context.cacheDir)
@@ -379,6 +406,7 @@ class BackupRepository(
             val expenseDao = database.expenseDao()
             val importedDao = database.importedMediaDao()
             val cacheDao = database.mediaLocationCacheDao()
+            val diaryDao = database.diaryDao()
 
             var tripsRestored = 0
             var expensesRestored = 0
@@ -386,6 +414,8 @@ class BackupRepository(
 
             database.withTransaction {
                 if (mode == RestoreMode.REPLACE) {
+                    diaryDao.deleteAllLinks()
+                    diaryDao.deleteAllDiaries()
                     importedDao.deleteAll()
                     expenseDao.deleteAllExpenses()
                     tripDao.deleteAllTrips()
@@ -521,6 +551,66 @@ class BackupRepository(
                 if (newMedia.isNotEmpty()) {
                     importedDao.insertAll(newMedia)
                     mediaRestored = newMedia.size
+                }
+
+                // Restore day diaries (keep latest or add missing in MERGE mode)
+                if (payload.dayDiaries.isNotEmpty()) {
+                    val existingDiaries = if (mode == RestoreMode.MERGE) {
+                        diaryDao.getAllDiaries().associateBy { it.tripId to it.dayDate }
+                    } else {
+                        emptyMap()
+                    }
+                    val diariesToUpsert = mutableListOf<DayDiaryEntity>()
+                    for (bd in payload.dayDiaries) {
+                        val mappedTripId = tripIdMap[bd.tripId] ?: continue
+                        val existing = existingDiaries[mappedTripId to bd.dayDate]
+                        if (existing == null || bd.updatedAtEpochMs > existing.updatedAtEpochMs) {
+                            diariesToUpsert.add(
+                                DayDiaryEntity(
+                                    tripId = mappedTripId,
+                                    dayDate = bd.dayDate,
+                                    content = bd.content,
+                                    updatedAtEpochMs = bd.updatedAtEpochMs.takeIf { it > 0L } ?: System.currentTimeMillis()
+                                )
+                            )
+                        }
+                    }
+                    if (diariesToUpsert.isNotEmpty()) {
+                        diaryDao.upsertDiaries(diariesToUpsert)
+                    }
+                }
+
+                // Restore diary links with dedup in MERGE mode
+                if (payload.diaryLinks.isNotEmpty()) {
+                    val existingLinkKeys = if (mode == RestoreMode.MERGE) {
+                        diaryDao.getAllLinks().mapTo(mutableSetOf()) {
+                            Triple(it.tripId, it.dayDate, it.uriString)
+                        }
+                    } else {
+                        mutableSetOf()
+                    }
+                    val linksToInsert = mutableListOf<DiaryLinkEntity>()
+                    for (bl in payload.diaryLinks) {
+                        val mappedTripId = tripIdMap[bl.tripId] ?: continue
+                        val key = Triple(mappedTripId, bl.dayDate, bl.uriString)
+                        if (mode == RestoreMode.MERGE && key in existingLinkKeys) continue
+                        linksToInsert.add(
+                            DiaryLinkEntity(
+                                id = 0L,
+                                tripId = mappedTripId,
+                                dayDate = bl.dayDate,
+                                displayName = bl.displayName,
+                                uriString = bl.uriString,
+                                mimeType = bl.mimeType,
+                                isWebUrl = bl.isWebUrl,
+                                linkedAtEpochMs = bl.linkedAtEpochMs.takeIf { it > 0L } ?: System.currentTimeMillis()
+                            )
+                        )
+                        existingLinkKeys.add(key)
+                    }
+                    if (linksToInsert.isNotEmpty()) {
+                        diaryDao.insertLinks(linksToInsert)
+                    }
                 }
             }
 

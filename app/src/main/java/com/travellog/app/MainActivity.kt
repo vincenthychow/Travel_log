@@ -187,6 +187,7 @@ private fun TravelLogRoot(
                             usdRates = usdRates,
                             today = today,
                             mediaRepository = container.mediaRepository,
+                            diaryRepository = container.diaryRepository,
                             onBack = { navController.popBackStack() },
                             onEditTrip = { navController.navigate("trip_editor/$tripId") },
                             onDeleteTrip = {
@@ -238,6 +239,7 @@ private fun TravelLogRoot(
                             usdRates = usdRates,
                             today = today,
                             mediaRepository = container.mediaRepository,
+                            diaryRepository = container.diaryRepository,
                             onBack = { navController.popBackStack() },
                             onNavigateToDay = { nextDate ->
                                 navController.navigate("day_journal/$tripId/$nextDate") {
